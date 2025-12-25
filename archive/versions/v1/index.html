@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Price Path Generator - Experimental Economics</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <div class="container">
+        <h1>📈 Price Path Generator</h1>
+        <p>Generate balanced price path stimuli for experimental economics research based on the Zeisberger process.</p>
+        
+        <div id="alertContainer" class="alert"></div>
+        
+        <div id="progressContainer" class="progress-container">
+            <div class="progress-bar-bg"><div id="progressBar" class="progress-bar"></div></div>
+            <div id="progressText" class="progress-text"></div>
+        </div>
+        
+        <div class="info-box" style="margin-bottom: 20px;">
+            <h4>📚 Terminology</h4>
+            <p><strong>Pool:</strong> Collection of unique return sets (e.g., 100 bases). <strong>Base:</strong> One set of N returns. Each base has P1 and P2 orderings.</p>
+            <p><strong>P1/P2:</strong> Two orderings of same returns. P1=pre-intervention, P2=post-intervention. Same total return, different path shape.</p>
+            <p><strong>Candidates/Base:</strong> Random permutations tried to find best-matched P1/P2 pair. <strong>Subject:</strong> One participant's assignment.</p>
+        </div>
+        
+        <div class="tabs">
+            <div class="tab active" onclick="showTab('generate')">Generate</div>
+            <div class="tab" onclick="showTab('explore')">Explore</div>
+            <div class="tab" onclick="showTab('compare')">Compare</div>
+            <div class="tab" onclick="showTab('subjects')">Subjects</div>
+            <div class="tab" onclick="showTab('pool')">Pool Overview</div>
+        </div>
+        
+        <!-- Generate Tab -->
+        <div id="tab-generate" class="tab-content active">
+            <div class="grid">
+                <div class="card">
+                    <div class="card-header"><h3>Configuration</h3></div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="poolSize">Pool Size <span class="label-hint">(# unique bases)</span></label>
+                            <input type="number" id="poolSize" value="100" min="10" max="500">
+                        </div>
+                        <div class="form-group">
+                            <label for="candidatesPerBase">Candidates/Base <span class="label-hint">(more=better match)</span></label>
+                            <input type="number" id="candidatesPerBase" value="10000" min="100" max="50000">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="numSubjects">Subjects <span class="label-hint">(assignment packages)</span></label>
+                            <input type="number" id="numSubjects" value="1000" min="1" max="5000">
+                        </div>
+                        <div class="form-group">
+                            <label for="tasksPerBlock">Tasks/Block <span class="label-hint">(5 pre + 5 post)</span></label>
+                            <input type="number" id="tasksPerBlock" value="5" min="1" max="10">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="periods">Periods <span class="label-hint">(returns per path)</span></label>
+                            <input type="number" id="periods" value="25" min="10" max="50">
+                        </div>
+                        <div class="form-group">
+                            <label for="pUp">P(Up) <span class="label-hint">(0.60=positive E[R])</span></label>
+                            <input type="number" id="pUp" value="0.60" min="0.3" max="0.7" step="0.05">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="seed">Random Seed (optional)</label>
+                        <input type="text" id="seed" placeholder="Leave empty for random">
+                    </div>
+                    <div class="btn-group"><button id="generateBtn" class="btn btn-primary">🎲 Generate Pool</button></div>
+                </div>
+                <div class="card">
+                    <div class="card-header"><h3>Export / Import</h3></div>
+                    <div class="btn-group" style="margin-bottom: 15px;">
+                        <button id="exportJsonBtn" class="btn btn-success" disabled>📥 Export JSON</button>
+                        <button id="exportCsvBtn" class="btn btn-secondary" disabled>📊 Export CSV</button>
+                    </div>
+                    <div class="form-group">
+                        <label>Import existing data</label>
+                        <div class="file-input-wrapper">
+                            <button class="btn btn-secondary">📂 Import JSON</button>
+                            <input type="file" id="importFile" accept=".json">
+                        </div>
+                    </div>
+                    <div class="info-box">
+                        <h4>15 Literature-Based Features</h4>
+                        <p style="font-size: 12px;"><strong>Tier 1:</strong> totalReturn, halfDiff, priceRange<br>
+                        <strong>Tier 2:</strong> meanAbsChg, maxDrawdown, lastNTrend<br>
+                        <strong>Tier 3:</strong> vol, peaks, troughs, positions, etc.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="card" style="margin-top: 20px;">
+                <div class="card-header"><h3>Statistics</h3></div>
+                <div id="statistics"><p class="placeholder">Generate data to see statistics</p></div>
+            </div>
+        </div>
+        
+        <!-- Explore Tab -->
+        <div id="tab-explore" class="tab-content">
+            <div class="card">
+                <div class="card-header"><h3>Explore Base Paths</h3></div>
+                <div class="form-group">
+                    <label for="baseSelect">Select Base</label>
+                    <select id="baseSelect"><option value="">Generate data first...</option></select>
+                </div>
+                <div class="chart-container"><canvas id="comparisonChart" width="800" height="350"></canvas></div>
+                <div class="legend">
+                    <div class="legend-item"><div class="legend-color p1"></div><span>P1 (Pre-intervention)</span></div>
+                    <div class="legend-item"><div class="legend-color p2"></div><span>P2 (Post-intervention)</span></div>
+                </div>
+                <div id="baseFeatures"><p class="placeholder">Select a base to see feature comparison</p></div>
+            </div>
+        </div>
+        
+        <!-- Compare Tab -->
+        <div id="tab-compare" class="tab-content">
+            <div class="card">
+                <div class="card-header"><h3>Compare Two Bases</h3></div>
+                <div class="selector-row">
+                    <div class="form-group"><label for="compareBase1">Base 1</label><select id="compareBase1"><option value="">Select...</option></select></div>
+                    <div class="form-group"><label for="compareBase2">Base 2</label><select id="compareBase2"><option value="">Select...</option></select></div>
+                    <button id="compareBtn" class="btn btn-primary">Compare</button>
+                </div>
+                <div class="chart-container"><canvas id="compareChart" width="800" height="350"></canvas></div>
+                <div id="compareFeatures"><p class="placeholder">Select two bases and click Compare</p></div>
+            </div>
+        </div>
+        
+        <!-- Subjects Tab -->
+        <div id="tab-subjects" class="tab-content">
+            <div class="card">
+                <div class="card-header"><h3>Subject Assignments</h3></div>
+                <div class="form-group">
+                    <label for="subjectSelect">Select Subject</label>
+                    <select id="subjectSelect"><option value="">Generate data first...</option></select>
+                </div>
+                <div id="subjectInfo"><p class="placeholder">Select a subject to see their task assignments</p></div>
+            </div>
+        </div>
+        
+        <!-- Pool Overview Tab -->
+        <div id="tab-pool" class="tab-content">
+            <div class="card">
+                <div class="card-header"><h3>Pool Overview</h3></div>
+                <div class="grid">
+                    <div class="chart-container"><canvas id="poolOverviewChart" width="600" height="350"></canvas></div>
+                    <div class="chart-container"><canvas id="endPriceDistChart" width="600" height="350"></canvas></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="js/config.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/returns.js"></script>
+    <script src="js/prices.js"></script>
+    <script src="js/features.js"></script>
+    <script src="js/matching.js"></script>
+    <script src="js/generator.js"></script>
+    <script src="js/charts.js"></script>
+    <script src="js/exporter.js"></script>
+    <script src="js/ui.js"></script>
+    <script>
+        function showTab(tabName) {
+            var tabs = document.querySelectorAll('.tab-content');
+            for (var i = 0; i < tabs.length; i++) { tabs[i].classList.remove('active'); }
+            var tabBtns = document.querySelectorAll('.tab');
+            for (var i = 0; i < tabBtns.length; i++) { tabBtns[i].classList.remove('active'); }
+            document.getElementById('tab-' + tabName).classList.add('active');
+            var tabBtns = document.querySelectorAll('.tab');
+            for (var i = 0; i < tabBtns.length; i++) {
+                if (tabBtns[i].textContent.toLowerCase().indexOf(tabName) !== -1) { tabBtns[i].classList.add('active'); }
+            }
+            if (tabName === 'pool' && UI.data) { UI.updatePoolOverview(); }
+        }
+        document.addEventListener('DOMContentLoaded', function() { UI.init(); });
+    </script>
+</body>
+</html>

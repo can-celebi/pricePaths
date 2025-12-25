@@ -1,0 +1,3639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Price Path Generator - Experimental Economics</title>
+    <style>
+        /* === BASE STYLES === */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: #f5f5f5;
+            color: #333;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        h1, h2, h3, h4, h5 {
+            color: #1a1a2e;
+            margin-bottom: 10px;
+        }
+        
+        h1 {
+            font-size: 2rem;
+            border-bottom: 3px solid #2563eb;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+        
+        h2 {
+            font-size: 1.5rem;
+            color: #2563eb;
+            margin-top: 20px;
+        }
+        
+        /* === LAYOUT === */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        /* === FORMS === */
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            font-weight: 500;
+            margin-bottom: 5px;
+            color: #555;
+        }
+        
+        input[type="number"],
+        input[type="text"],
+        select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        input:focus, select:focus {
+            outline: none;
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+        
+        /* === BUTTONS === */
+        .btn {
+            display: inline-block;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .btn-primary {
+            background: #2563eb;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #1d4ed8;
+        }
+        
+        .btn-secondary {
+            background: #6b7280;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background: #4b5563;
+        }
+        
+        .btn-success {
+            background: #10b981;
+            color: white;
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        /* === ALERTS === */
+        .alert {
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            display: none;
+        }
+        
+        .alert-success {
+            background: #d1fae5;
+            color: #065f46;
+            border: 1px solid #10b981;
+        }
+        
+        .alert-error {
+            background: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #ef4444;
+        }
+        
+        /* === PROGRESS === */
+        .progress-container {
+            display: none;
+            margin: 20px 0;
+        }
+        
+        .progress-bar-bg {
+            background: #e5e7eb;
+            border-radius: 4px;
+            height: 20px;
+            overflow: hidden;
+        }
+        
+        .progress-bar {
+            background: #2563eb;
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s;
+        }
+        
+        .progress-text {
+            margin-top: 5px;
+            font-size: 14px;
+            color: #6b7280;
+        }
+        
+        /* === TABLES === */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 10px 0;
+        }
+        
+        th, td {
+            padding: 8px 12px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        
+        th {
+            background: #f9fafb;
+            font-weight: 600;
+            color: #374151;
+        }
+        
+        tr:hover {
+            background: #f9fafb;
+        }
+        
+        .stats-table {
+            font-size: 14px;
+        }
+        
+        .feature-stats td, .feature-stats th {
+            padding: 6px 8px;
+            font-size: 13px;
+        }
+        
+        .diff-large {
+            color: #dc2626;
+            font-weight: 600;
+        }
+        
+        /* === CANVAS / CHARTS === */
+        canvas {
+            background: white;
+            border: 1px solid #eee;
+            border-radius: 4px;
+        }
+        
+        .chart-container {
+            margin: 15px 0;
+        }
+        
+        /* === SELECTORS === */
+        .selector-row {
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+            margin-bottom: 15px;
+        }
+        
+        .selector-row .form-group {
+            flex: 1;
+            margin-bottom: 0;
+        }
+        
+        /* === TABS === */
+        .tabs {
+            display: flex;
+            border-bottom: 2px solid #e5e7eb;
+            margin-bottom: 20px;
+        }
+        
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            margin-bottom: -2px;
+            color: #6b7280;
+        }
+        
+        .tab:hover {
+            color: #2563eb;
+        }
+        
+        .tab.active {
+            color: #2563eb;
+            border-bottom-color: #2563eb;
+            font-weight: 500;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        /* === FILE INPUT === */
+        .file-input-wrapper {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+        }
+        
+        .file-input-wrapper input[type="file"] {
+            position: absolute;
+            left: 0;
+            top: 0;
+            opacity: 0;
+            cursor: pointer;
+            width: 100%;
+            height: 100%;
+        }
+        
+        /* === PLACEHOLDER === */
+        .placeholder {
+            color: #9ca3af;
+            font-style: italic;
+            text-align: center;
+            padding: 40px;
+        }
+        
+        /* === RESPONSIVE === */
+        @media (max-width: 768px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+            
+            .btn-group {
+                flex-direction: column;
+            }
+        }
+        
+        /* === INFO BOX === */
+        .info-box {
+            background: #eff6ff;
+            border-left: 4px solid #2563eb;
+            padding: 15px;
+            margin: 15px 0;
+            font-size: 14px;
+        }
+        
+        .info-box h4 {
+            margin-bottom: 5px;
+            color: #1d4ed8;
+        }
+        
+        /* === FEATURE DESCRIPTIONS === */
+        .feature-desc {
+            font-size: 12px;
+            color: #6b7280;
+            margin-top: 2px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📈 Price Path Generator</h1>
+        <p>Generate balanced price path stimuli for experimental economics research based on the Zeisberger process.</p>
+        
+        <!-- Alert Container -->
+        <div id="alertContainer" class="alert"></div>
+        
+        <!-- Progress Container -->
+        <div id="progressContainer" class="progress-container">
+            <div class="progress-bar-bg">
+                <div id="progressBar" class="progress-bar"></div>
+            </div>
+            <div id="progressText" class="progress-text"></div>
+        </div>
+        
+        <!-- Tabs -->
+        <div class="tabs">
+            <div class="tab active" onclick="showTab('generate')">Generate</div>
+            <div class="tab" onclick="showTab('explore')">Explore</div>
+            <div class="tab" onclick="showTab('compare')">Compare</div>
+            <div class="tab" onclick="showTab('subjects')">Subjects</div>
+        </div>
+        
+        <!-- Generate Tab -->
+        <div id="tab-generate" class="tab-content active">
+            <div class="grid">
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Configuration</h3>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="poolSize">Pool Size (bases)</label>
+                            <input type="number" id="poolSize" value="100" min="10" max="1000">
+                        </div>
+                        <div class="form-group">
+                            <label for="candidatesPerBase">Candidates per Base</label>
+                            <input type="number" id="candidatesPerBase" value="10000" min="100" max="100000">
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="numSubjects">Number of Subjects</label>
+                            <input type="number" id="numSubjects" value="1000" min="1" max="10000">
+                        </div>
+                        <div class="form-group">
+                            <label for="tasksPerBlock">Tasks per Block</label>
+                            <input type="number" id="tasksPerBlock" value="5" min="1" max="20">
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="periods">Periods</label>
+                            <input type="number" id="periods" value="25" min="10" max="100">
+                        </div>
+                        <div class="form-group">
+                            <label for="pUp">P(Up) Probability</label>
+                            <input type="number" id="pUp" value="0.60" min="0.1" max="0.9" step="0.01">
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="seed">Random Seed (optional)</label>
+                        <input type="text" id="seed" placeholder="Leave empty for random">
+                    </div>
+                    
+                    <div class="btn-group">
+                        <button id="generateBtn" class="btn btn-primary">🎲 Generate Pool</button>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Export / Import</h3>
+                    </div>
+                    
+                    <div class="btn-group" style="margin-bottom: 15px;">
+                        <button id="exportJsonBtn" class="btn btn-success" disabled>📥 Export JSON</button>
+                        <button id="exportCsvBtn" class="btn btn-secondary" disabled>📊 Export CSV</button>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Import existing data</label>
+                        <div class="file-input-wrapper">
+                            <button class="btn btn-secondary">📂 Import JSON</button>
+                            <input type="file" id="importFile" accept=".json">
+                        </div>
+                    </div>
+                    
+                    <div class="info-box">
+                        <h4>Feature Set (15 features)</h4>
+                        <p>Based on: Nolte & Schneider (2018), Duxbury & Summers (2018), 
+                           Grosshans & Zeisberger (2018), Borsboom & Zeisberger (2020)</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card" style="margin-top: 20px;">
+                <div class="card-header">
+                    <h3>Statistics</h3>
+                </div>
+                <div id="statistics">
+                    <p class="placeholder">Generate data to see statistics</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Explore Tab -->
+        <div id="tab-explore" class="tab-content">
+            <div class="card">
+                <div class="card-header">
+                    <h3>Explore Base Paths</h3>
+                </div>
+                
+                <div class="form-group">
+                    <label for="baseSelect">Select Base</label>
+                    <select id="baseSelect">
+                        <option value="">Generate data first...</option>
+                    </select>
+                </div>
+                
+                <div class="chart-container">
+                    <canvas id="comparisonChart" width="800" height="400"></canvas>
+                </div>
+                
+                <div id="baseFeatures">
+                    <p class="placeholder">Select a base to see feature comparison</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Compare Tab -->
+        <div id="tab-compare" class="tab-content">
+            <div class="card">
+                <div class="card-header">
+                    <h3>Compare Two Bases</h3>
+                </div>
+                
+                <div class="selector-row">
+                    <div class="form-group">
+                        <label for="compareBase1">Base 1</label>
+                        <select id="compareBase1">
+                            <option value="">Select...</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="compareBase2">Base 2</label>
+                        <select id="compareBase2">
+                            <option value="">Select...</option>
+                        </select>
+                    </div>
+                    <button id="compareBtn" class="btn btn-primary">Compare</button>
+                </div>
+                
+                <div class="chart-container">
+                    <canvas id="compareChart" width="800" height="400"></canvas>
+                </div>
+                
+                <div id="compareFeatures">
+                    <p class="placeholder">Select two bases and click Compare</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Subjects Tab -->
+        <div id="tab-subjects" class="tab-content">
+            <div class="card">
+                <div class="card-header">
+                    <h3>Subject Assignments</h3>
+                </div>
+                
+                <div class="form-group">
+                    <label for="subjectSelect">Select Subject</label>
+                    <select id="subjectSelect">
+                        <option value="">Generate data first...</option>
+                    </select>
+                </div>
+                
+                <div id="subjectInfo">
+                    <p class="placeholder">Select a subject to see their task assignments</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+/**
+ * config.js
+ * Configuration parameters for the Price Path Generator
+ * Based on Zeisberger et al. process and literature-grounded features
+ */
+
+var Config = {
+    
+    // === ZEISBERGER PROCESS PARAMETERS ===
+    PERIODS: 25,                    // Number of periods in each price history
+    P_UP: 0.60,                     // Probability of positive return (60/40 split)
+    
+    // Possible returns (equiprobable within direction)
+    RET_UP: [0.01, 0.03, 0.05],     // +1%, +3%, +5%
+    RET_DOWN: [-0.01, -0.03, -0.05], // -1%, -3%, -5%
+    
+    // === GENERATION PARAMETERS ===
+    POOL_SIZE: 100,                 // Number of different base return sets to generate
+    CANDIDATES_PER_BASE: 10000,     // Permutations to try when finding P2 match
+    NUM_SUBJECTS: 1000,             // Total subject assignment packages
+    TASKS_PER_BLOCK: 5,             // Pre/post intervention tasks each
+    
+    // === RECENCY PARAMETER ===
+    // Nolte & Schneider used last 5 of 25 periods = 20%
+    // For 25 periods: 20% = 5 periods
+    RECENCY_PERIODS: 5,
+    
+    // === FEATURE WEIGHTS FOR MATCHING ===
+    // Higher weight = more important for matching P1 to P2
+    // Tier 1 (Critical): weight 2.0
+    // Tier 2 (Important): weight 1.5  
+    // Tier 3 (Monitor): weight 1.0
+    FEATURE_WEIGHTS: {
+        // Tier 1 - Critical (must be balanced)
+        totalReturn: 2.0,           // Overall cumulative return
+        halfDiff: 2.0,              // Convexity/shape (Grosshans & Zeisberger)
+        priceRange: 2.0,            // Max-Min price (Duxbury & Summers)
+        
+        // Tier 2 - Important
+        meanAbsChg: 1.5,            // STRONGEST volatility predictor (Duxbury & Summers)
+        maxDrawdown: 1.5,           // Perceived risk (Borsboom & Zeisberger)
+        lastNTrend: 1.5,            // Recency effect (Nolte & Schneider)
+        
+        // Tier 3 - Monitor
+        vol: 1.0,                   // Standard deviation of returns
+        numDirectionChanges: 1.0,   // Perceived irregularity
+        numPeaks: 1.0,              // Local maxima count
+        numTroughs: 1.0,            // Local minima count
+        maxPosition: 1.0,           // When max occurs (0-1 scale)
+        minPosition: 1.0,           // When min occurs (0-1 scale)
+        belowStartDays: 1.0,        // Loss focus (Nolte & Schneider)
+        largestDrop: 1.0,           // Crash indicator (Borsboom)
+        largestGain: 1.0            // Recovery indicator (Borsboom)
+    },
+    
+    // === FEATURE NORMALIZATION RANGES ===
+    // Used to normalize features to [0,1] range before computing distances
+    // Based on theoretical/empirical ranges for Zeisberger 25-period paths
+    FEATURE_RANGES: {
+        totalReturn: { min: -0.50, max: 0.80 },     // Typical range
+        halfDiff: { min: -0.40, max: 0.40 },
+        priceRange: { min: 0.05, max: 0.60 },
+        meanAbsChg: { min: 0.01, max: 0.06 },
+        maxDrawdown: { min: 0.00, max: 0.50 },
+        lastNTrend: { min: -0.05, max: 0.05 },
+        vol: { min: 0.01, max: 0.05 },
+        numDirectionChanges: { min: 5, max: 20 },
+        numPeaks: { min: 2, max: 12 },
+        numTroughs: { min: 2, max: 12 },
+        maxPosition: { min: 0, max: 1 },
+        minPosition: { min: 0, max: 1 },
+        belowStartDays: { min: 0, max: 25 },
+        largestDrop: { min: -0.05, max: 0 },
+        largestGain: { min: 0, max: 0.05 }
+    },
+    
+    // === FILTERING THRESHOLDS ===
+    // Bases outside these ranges are rejected to ensure reasonable paths
+    BASE_FILTERS: {
+        totalReturn: { min: -0.40, max: 0.70 },    // Reject extreme cumulative returns
+        maxDrawdown: { max: 0.45 },                 // Reject paths with >45% drawdown
+        priceRange: { min: 0.08 }                   // Require minimum price variation
+    },
+    
+    // === MATCHING THRESHOLDS ===
+    MIN_PERMUTATION_DISTANCE: 0.001,  // P2 must be at least this different from P1
+    
+    // === CHART SETTINGS ===
+    CHART: {
+        WIDTH: 600,
+        HEIGHT: 400,
+        MARGIN: { top: 20, right: 30, bottom: 40, left: 50 },
+        COLORS: {
+            P1: '#2563eb',          // Blue
+            P2: '#dc2626',          // Red
+            GRID: '#e5e7eb',
+            AXIS: '#374151',
+            REFERENCE: '#9ca3af'
+        }
+    },
+    
+    // === REAL MARKET STATISTICS (for reference) ===
+    // From empirical research on S&P 500
+    REAL_MARKET: {
+        pUp: 0.537,                 // 53.7% up days historically
+        dailyVolatility: 0.012,     // 1.2% daily SD
+        annualVolatility: 0.19,     // 19% annual
+        avgIntraYearDrawdown: 0.14, // 14% average max drawdown per year
+        kurtosis: { typical: 15, high: 74 }  // Fat tails
+    }
+};
+
+// Freeze config to prevent accidental modification
+if (typeof Object.freeze === 'function') {
+    Object.freeze(Config);
+    Object.freeze(Config.FEATURE_WEIGHTS);
+    Object.freeze(Config.FEATURE_RANGES);
+    Object.freeze(Config.BASE_FILTERS);
+    Object.freeze(Config.CHART);
+    Object.freeze(Config.REAL_MARKET);
+}
+
+/**
+ * utils.js
+ * Utility functions for random number generation, array operations, and statistics
+ */
+
+var Utils = {
+    
+    // === RANDOM NUMBER GENERATION ===
+    
+    /**
+     * Seeded random number generator (Mulberry32)
+     * Allows reproducible random sequences
+     */
+    createSeededRandom: function(seed) {
+        return function() {
+            var t = seed += 0x6D2B79F5;
+            t = Math.imul(t ^ t >>> 15, t | 1);
+            t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+            return ((t ^ t >>> 14) >>> 0) / 4294967296;
+        };
+    },
+    
+    /**
+     * Default random function (uses Math.random)
+     */
+    random: function() {
+        return Math.random();
+    },
+    
+    /**
+     * Random integer in range [min, max] (inclusive)
+     */
+    randomInt: function(min, max, randomFn) {
+        randomFn = randomFn || this.random;
+        return Math.floor(randomFn() * (max - min + 1)) + min;
+    },
+    
+    /**
+     * Random element from array
+     */
+    randomChoice: function(arr, randomFn) {
+        randomFn = randomFn || this.random;
+        return arr[Math.floor(randomFn() * arr.length)];
+    },
+    
+    // === ARRAY OPERATIONS ===
+    
+    /**
+     * Create array of integers from 0 to n-1
+     */
+    range: function(n) {
+        var arr = [];
+        for (var i = 0; i < n; i++) {
+            arr.push(i);
+        }
+        return arr;
+    },
+    
+    /**
+     * Fisher-Yates shuffle (in-place)
+     */
+    shuffle: function(arr, randomFn) {
+        randomFn = randomFn || this.random;
+        var result = arr.slice(); // Copy array
+        for (var i = result.length - 1; i > 0; i--) {
+            var j = Math.floor(randomFn() * (i + 1));
+            var temp = result[i];
+            result[i] = result[j];
+            result[j] = temp;
+        }
+        return result;
+    },
+    
+    /**
+     * Generate random permutation of indices 0 to n-1
+     */
+    randomPermutation: function(n, randomFn) {
+        return this.shuffle(this.range(n), randomFn);
+    },
+    
+    /**
+     * Apply permutation to array
+     * permutation[i] = index to pull from original array for position i
+     */
+    applyPermutation: function(arr, permutation) {
+        var result = [];
+        for (var i = 0; i < permutation.length; i++) {
+            result.push(arr[permutation[i]]);
+        }
+        return result;
+    },
+    
+    /**
+     * Deep copy of object/array
+     */
+    deepCopy: function(obj) {
+        return JSON.parse(JSON.stringify(obj));
+    },
+    
+    // === STATISTICAL FUNCTIONS ===
+    
+    /**
+     * Sum of array elements
+     */
+    sum: function(arr) {
+        var total = 0;
+        for (var i = 0; i < arr.length; i++) {
+            total += arr[i];
+        }
+        return total;
+    },
+    
+    /**
+     * Mean of array elements
+     */
+    mean: function(arr) {
+        if (arr.length === 0) return 0;
+        return this.sum(arr) / arr.length;
+    },
+    
+    /**
+     * Variance of array elements (sample variance with ddof=1)
+     */
+    variance: function(arr, ddof) {
+        ddof = ddof === undefined ? 1 : ddof;
+        if (arr.length <= ddof) return 0;
+        var m = this.mean(arr);
+        var sumSq = 0;
+        for (var i = 0; i < arr.length; i++) {
+            var diff = arr[i] - m;
+            sumSq += diff * diff;
+        }
+        return sumSq / (arr.length - ddof);
+    },
+    
+    /**
+     * Standard deviation of array elements
+     */
+    std: function(arr, ddof) {
+        return Math.sqrt(this.variance(arr, ddof));
+    },
+    
+    /**
+     * Minimum value in array
+     */
+    min: function(arr) {
+        var minVal = Infinity;
+        for (var i = 0; i < arr.length; i++) {
+            if (arr[i] < minVal) minVal = arr[i];
+        }
+        return minVal;
+    },
+    
+    /**
+     * Maximum value in array
+     */
+    max: function(arr) {
+        var maxVal = -Infinity;
+        for (var i = 0; i < arr.length; i++) {
+            if (arr[i] > maxVal) maxVal = arr[i];
+        }
+        return maxVal;
+    },
+    
+    /**
+     * Index of minimum value
+     */
+    argmin: function(arr) {
+        var minIdx = 0;
+        var minVal = arr[0];
+        for (var i = 1; i < arr.length; i++) {
+            if (arr[i] < minVal) {
+                minVal = arr[i];
+                minIdx = i;
+            }
+        }
+        return minIdx;
+    },
+    
+    /**
+     * Index of maximum value
+     */
+    argmax: function(arr) {
+        var maxIdx = 0;
+        var maxVal = arr[0];
+        for (var i = 1; i < arr.length; i++) {
+            if (arr[i] > maxVal) {
+                maxVal = arr[i];
+                maxIdx = i;
+            }
+        }
+        return maxIdx;
+    },
+    
+    /**
+     * Count values satisfying a predicate
+     */
+    count: function(arr, predicateFn) {
+        var c = 0;
+        for (var i = 0; i < arr.length; i++) {
+            if (predicateFn(arr[i], i, arr)) c++;
+        }
+        return c;
+    },
+    
+    /**
+     * Compute differences between consecutive elements
+     */
+    diff: function(arr) {
+        var result = [];
+        for (var i = 1; i < arr.length; i++) {
+            result.push(arr[i] - arr[i - 1]);
+        }
+        return result;
+    },
+    
+    /**
+     * Cumulative sum
+     */
+    cumsum: function(arr) {
+        var result = [];
+        var total = 0;
+        for (var i = 0; i < arr.length; i++) {
+            total += arr[i];
+            result.push(total);
+        }
+        return result;
+    },
+    
+    /**
+     * Cumulative product
+     */
+    cumprod: function(arr) {
+        var result = [];
+        var total = 1;
+        for (var i = 0; i < arr.length; i++) {
+            total *= arr[i];
+            result.push(total);
+        }
+        return result;
+    },
+    
+    // === NORMALIZATION ===
+    
+    /**
+     * Normalize value to [0, 1] range given min/max
+     */
+    normalize: function(value, min, max) {
+        if (max === min) return 0.5;
+        var normalized = (value - min) / (max - min);
+        // Clamp to [0, 1]
+        return Math.max(0, Math.min(1, normalized));
+    },
+    
+    /**
+     * Normalize all features using Config.FEATURE_RANGES
+     */
+    normalizeFeatures: function(features, ranges) {
+        var normalized = {};
+        for (var key in features) {
+            if (features.hasOwnProperty(key) && ranges[key]) {
+                normalized[key] = this.normalize(
+                    features[key],
+                    ranges[key].min,
+                    ranges[key].max
+                );
+            } else {
+                normalized[key] = features[key];
+            }
+        }
+        return normalized;
+    },
+    
+    // === DISTANCE METRICS ===
+    
+    /**
+     * Weighted Euclidean distance between two feature objects
+     */
+    weightedDistance: function(f1, f2, weights) {
+        var dist = 0;
+        for (var key in weights) {
+            if (weights.hasOwnProperty(key) && f1.hasOwnProperty(key) && f2.hasOwnProperty(key)) {
+                var diff = f1[key] - f2[key];
+                dist += weights[key] * diff * diff;
+            }
+        }
+        return Math.sqrt(dist);
+    },
+    
+    // === FORMATTING ===
+    
+    /**
+     * Format number to fixed decimal places
+     */
+    formatNumber: function(num, decimals) {
+        decimals = decimals === undefined ? 4 : decimals;
+        return Number(num).toFixed(decimals);
+    },
+    
+    /**
+     * Format as percentage
+     */
+    formatPercent: function(num, decimals) {
+        decimals = decimals === undefined ? 2 : decimals;
+        return (num * 100).toFixed(decimals) + '%';
+    },
+    
+    // === VALIDATION ===
+    
+    /**
+     * Check if value is within range
+     */
+    inRange: function(value, min, max) {
+        return value >= min && value <= max;
+    },
+    
+    /**
+     * Check if base features pass all filters
+     */
+    passesFilters: function(features, filters) {
+        for (var key in filters) {
+            if (filters.hasOwnProperty(key) && features.hasOwnProperty(key)) {
+                var filter = filters[key];
+                var value = features[key];
+                if (filter.min !== undefined && value < filter.min) return false;
+                if (filter.max !== undefined && value > filter.max) return false;
+            }
+        }
+        return true;
+    },
+    
+    // === UNIQUE ID GENERATION ===
+    
+    /**
+     * Generate unique ID
+     */
+    generateId: function(prefix) {
+        prefix = prefix || 'ID';
+        return prefix + '_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+    },
+    
+    /**
+     * Generate padded ID (e.g., "B001", "S0042")
+     */
+    paddedId: function(prefix, num, padding) {
+        padding = padding || 3;
+        var numStr = String(num);
+        while (numStr.length < padding) {
+            numStr = '0' + numStr;
+        }
+        return prefix + numStr;
+    }
+};
+
+/**
+ * returns.js
+ * Zeisberger return generation process
+ * 
+ * The Zeisberger process generates i.i.d. returns:
+ * - With probability p (e.g., 0.60), return is positive: +1%, +3%, or +5% (equiprobable)
+ * - With probability 1-p (e.g., 0.40), return is negative: -1%, -3%, or -5% (equiprobable)
+ */
+
+var Returns = {
+    
+    /**
+     * Generate a single return according to Zeisberger process
+     * @param {number} pUp - Probability of positive return
+     * @param {number[]} retUp - Array of possible positive returns
+     * @param {number[]} retDown - Array of possible negative returns
+     * @param {function} randomFn - Random number generator function
+     * @returns {number} - Single return value
+     */
+    generateSingle: function(pUp, retUp, retDown, randomFn) {
+        randomFn = randomFn || Utils.random;
+        pUp = pUp !== undefined ? pUp : Config.P_UP;
+        retUp = retUp || Config.RET_UP;
+        retDown = retDown || Config.RET_DOWN;
+        
+        if (randomFn() < pUp) {
+            return Utils.randomChoice(retUp, randomFn);
+        } else {
+            return Utils.randomChoice(retDown, randomFn);
+        }
+    },
+    
+    /**
+     * Generate a sequence of n returns
+     * @param {number} n - Number of returns to generate
+     * @param {number} pUp - Probability of positive return
+     * @param {number[]} retUp - Array of possible positive returns
+     * @param {number[]} retDown - Array of possible negative returns
+     * @param {function} randomFn - Random number generator function
+     * @returns {number[]} - Array of n returns
+     */
+    generateSequence: function(n, pUp, retUp, retDown, randomFn) {
+        n = n || Config.PERIODS;
+        var returns = [];
+        for (var i = 0; i < n; i++) {
+            returns.push(this.generateSingle(pUp, retUp, retDown, randomFn));
+        }
+        return returns;
+    },
+    
+    /**
+     * Generate a base return set (unordered set of returns)
+     * This is the "pool" of returns that will be permuted
+     * @param {number} n - Number of periods
+     * @param {number} pUp - Probability of positive return
+     * @param {number[]} retUp - Array of possible positive returns
+     * @param {number[]} retDown - Array of possible negative returns
+     * @param {function} randomFn - Random number generator function
+     * @returns {object} - Object containing returns array and metadata
+     */
+    generateBase: function(n, pUp, retUp, retDown, randomFn) {
+        n = n || Config.PERIODS;
+        pUp = pUp !== undefined ? pUp : Config.P_UP;
+        retUp = retUp || Config.RET_UP;
+        retDown = retDown || Config.RET_DOWN;
+        randomFn = randomFn || Utils.random;
+        
+        var returns = this.generateSequence(n, pUp, retUp, retDown, randomFn);
+        
+        // Compute summary statistics
+        var positiveCount = Utils.count(returns, function(r) { return r > 0; });
+        var negativeCount = n - positiveCount;
+        
+        return {
+            returns: returns,
+            n: n,
+            positiveCount: positiveCount,
+            negativeCount: negativeCount,
+            totalReturn: this.computeTotalReturn(returns),
+            sumReturns: Utils.sum(returns)
+        };
+    },
+    
+    /**
+     * Compute total (cumulative) return from a sequence of simple returns
+     * Uses multiplicative compounding: (1 + r1) * (1 + r2) * ... - 1
+     * @param {number[]} returns - Array of simple returns
+     * @returns {number} - Total return
+     */
+    computeTotalReturn: function(returns) {
+        var cumulative = 1;
+        for (var i = 0; i < returns.length; i++) {
+            cumulative *= (1 + returns[i]);
+        }
+        return cumulative - 1;
+    },
+    
+    /**
+     * Compute expected total return for Zeisberger process
+     * @param {number} n - Number of periods
+     * @param {number} pUp - Probability of positive return
+     * @param {number[]} retUp - Array of possible positive returns
+     * @param {number[]} retDown - Array of possible negative returns
+     * @returns {number} - Expected total return
+     */
+    expectedTotalReturn: function(n, pUp, retUp, retDown) {
+        n = n || Config.PERIODS;
+        pUp = pUp !== undefined ? pUp : Config.P_UP;
+        retUp = retUp || Config.RET_UP;
+        retDown = retDown || Config.RET_DOWN;
+        
+        // Expected single-period return
+        var expUp = Utils.mean(retUp);
+        var expDown = Utils.mean(retDown);
+        var expSingle = pUp * expUp + (1 - pUp) * expDown;
+        
+        // For n periods: E[total] ≈ (1 + E[r])^n - 1
+        return Math.pow(1 + expSingle, n) - 1;
+    },
+    
+    /**
+     * Estimate probability of positive total return via Monte Carlo
+     * @param {number} n - Number of periods
+     * @param {number} pUp - Probability of positive return
+     * @param {number} numSamples - Number of Monte Carlo samples
+     * @param {function} randomFn - Random number generator function
+     * @returns {number} - Estimated probability
+     */
+    probPositiveTotalReturn: function(n, pUp, numSamples, randomFn) {
+        n = n || Config.PERIODS;
+        pUp = pUp !== undefined ? pUp : Config.P_UP;
+        numSamples = numSamples || 10000;
+        
+        var positiveCount = 0;
+        for (var i = 0; i < numSamples; i++) {
+            var base = this.generateBase(n, pUp, undefined, undefined, randomFn);
+            if (base.totalReturn > 0) {
+                positiveCount++;
+            }
+        }
+        return positiveCount / numSamples;
+    },
+    
+    /**
+     * Generate multiple base return sets
+     * @param {number} count - Number of bases to generate
+     * @param {number} n - Number of periods per base
+     * @param {number} pUp - Probability of positive return
+     * @param {function} randomFn - Random number generator function
+     * @returns {object[]} - Array of base objects
+     */
+    generateMultipleBases: function(count, n, pUp, randomFn) {
+        count = count || Config.POOL_SIZE;
+        var bases = [];
+        for (var i = 0; i < count; i++) {
+            var base = this.generateBase(n, pUp, undefined, undefined, randomFn);
+            base.id = Utils.paddedId('B', i + 1, 4);
+            bases.push(base);
+        }
+        return bases;
+    },
+    
+    /**
+     * Filter bases to keep only those passing criteria
+     * @param {object[]} bases - Array of base objects
+     * @param {object} filters - Filter criteria (from Config.BASE_FILTERS)
+     * @returns {object[]} - Filtered array of bases
+     */
+    filterBases: function(bases, filters) {
+        filters = filters || Config.BASE_FILTERS;
+        var filtered = [];
+        for (var i = 0; i < bases.length; i++) {
+            var base = bases[i];
+            var features = {
+                totalReturn: base.totalReturn
+            };
+            // Note: More features computed later, but totalReturn is available now
+            // For full filtering, we'd need to compute all features first
+            
+            // Simple filter on total return
+            if (filters.totalReturn) {
+                if (filters.totalReturn.min !== undefined && base.totalReturn < filters.totalReturn.min) {
+                    continue;
+                }
+                if (filters.totalReturn.max !== undefined && base.totalReturn > filters.totalReturn.max) {
+                    continue;
+                }
+            }
+            filtered.push(base);
+        }
+        return filtered;
+    },
+    
+    /**
+     * Compute statistics across a pool of bases
+     * @param {object[]} bases - Array of base objects
+     * @returns {object} - Statistics object
+     */
+    computePoolStatistics: function(bases) {
+        var totalReturns = [];
+        var positiveCounts = [];
+        
+        for (var i = 0; i < bases.length; i++) {
+            totalReturns.push(bases[i].totalReturn);
+            positiveCounts.push(bases[i].positiveCount);
+        }
+        
+        return {
+            count: bases.length,
+            totalReturn: {
+                mean: Utils.mean(totalReturns),
+                std: Utils.std(totalReturns),
+                min: Utils.min(totalReturns),
+                max: Utils.max(totalReturns)
+            },
+            positiveCount: {
+                mean: Utils.mean(positiveCounts),
+                std: Utils.std(positiveCounts),
+                min: Utils.min(positiveCounts),
+                max: Utils.max(positiveCounts)
+            }
+        };
+    }
+};
+
+/**
+ * prices.js
+ * Convert returns to prices and normalize price paths
+ */
+
+var Prices = {
+    
+    /**
+     * Convert sequence of returns to price path
+     * Starting price is 1.0 (normalized)
+     * Uses multiplicative compounding
+     * @param {number[]} returns - Array of simple returns
+     * @param {number} startPrice - Starting price (default 1.0)
+     * @returns {number[]} - Price path (length = returns.length + 1)
+     */
+    fromReturns: function(returns, startPrice) {
+        startPrice = startPrice !== undefined ? startPrice : 1.0;
+        
+        var prices = [startPrice];
+        var currentPrice = startPrice;
+        
+        for (var i = 0; i < returns.length; i++) {
+            currentPrice *= (1 + returns[i]);
+            prices.push(currentPrice);
+        }
+        
+        return prices;
+    },
+    
+    /**
+     * Convert price path back to returns
+     * @param {number[]} prices - Price path
+     * @returns {number[]} - Array of simple returns (length = prices.length - 1)
+     */
+    toReturns: function(prices) {
+        var returns = [];
+        for (var i = 1; i < prices.length; i++) {
+            returns.push((prices[i] - prices[i - 1]) / prices[i - 1]);
+        }
+        return returns;
+    },
+    
+    /**
+     * Normalize price path so that FINAL price = 1.0
+     * This is the normalization scheme used in the experiment:
+     * - Subject sees history ending at period 0 with price normalized to 1.0
+     * - They then make investment decision for periods 1-100
+     * @param {number[]} prices - Original price path
+     * @returns {number[]} - Normalized price path
+     */
+    normalizeToEndPrice: function(prices) {
+        var endPrice = prices[prices.length - 1];
+        if (endPrice === 0) return prices; // Avoid division by zero
+        
+        var normalized = [];
+        for (var i = 0; i < prices.length; i++) {
+            normalized.push(prices[i] / endPrice);
+        }
+        return normalized;
+    },
+    
+    /**
+     * Normalize price path so that STARTING price = 1.0
+     * Alternative normalization (not currently used)
+     * @param {number[]} prices - Original price path
+     * @returns {number[]} - Normalized price path
+     */
+    normalizeToStartPrice: function(prices) {
+        var startPrice = prices[0];
+        if (startPrice === 0) return prices;
+        
+        var normalized = [];
+        for (var i = 0; i < prices.length; i++) {
+            normalized.push(prices[i] / startPrice);
+        }
+        return normalized;
+    },
+    
+    /**
+     * Generate price path from ordered returns with normalization
+     * Main function to use for experimental stimuli
+     * @param {number[]} orderedReturns - Returns in display order
+     * @returns {object} - Object containing raw and normalized prices
+     */
+    generatePath: function(orderedReturns) {
+        // Generate raw prices starting at 1.0
+        var rawPrices = this.fromReturns(orderedReturns, 1.0);
+        
+        // Normalize so final price = 1.0
+        var normalizedPrices = this.normalizeToEndPrice(rawPrices);
+        
+        return {
+            raw: rawPrices,
+            normalized: normalizedPrices,
+            finalRawPrice: rawPrices[rawPrices.length - 1],
+            startNormalizedPrice: normalizedPrices[0],
+            returns: orderedReturns
+        };
+    },
+    
+    /**
+     * Compute maximum drawdown from price path
+     * Drawdown = (peak - current) / peak
+     * @param {number[]} prices - Price path
+     * @returns {object} - Object with maxDrawdown, drawdownStart, drawdownEnd
+     */
+    computeMaxDrawdown: function(prices) {
+        var maxDrawdown = 0;
+        var drawdownStart = 0;
+        var drawdownEnd = 0;
+        var peak = prices[0];
+        var peakIdx = 0;
+        
+        for (var i = 1; i < prices.length; i++) {
+            if (prices[i] > peak) {
+                peak = prices[i];
+                peakIdx = i;
+            } else {
+                var drawdown = (peak - prices[i]) / peak;
+                if (drawdown > maxDrawdown) {
+                    maxDrawdown = drawdown;
+                    drawdownStart = peakIdx;
+                    drawdownEnd = i;
+                }
+            }
+        }
+        
+        return {
+            maxDrawdown: maxDrawdown,
+            drawdownStart: drawdownStart,
+            drawdownEnd: drawdownEnd
+        };
+    },
+    
+    /**
+     * Compute running maximum drawdown series
+     * @param {number[]} prices - Price path
+     * @returns {number[]} - Drawdown at each time point
+     */
+    runningDrawdown: function(prices) {
+        var drawdowns = [0];
+        var peak = prices[0];
+        
+        for (var i = 1; i < prices.length; i++) {
+            if (prices[i] > peak) {
+                peak = prices[i];
+            }
+            var drawdown = (peak - prices[i]) / peak;
+            drawdowns.push(drawdown);
+        }
+        
+        return drawdowns;
+    },
+    
+    /**
+     * Count local peaks in price path
+     * A peak is a point higher than both neighbors
+     * @param {number[]} prices - Price path
+     * @returns {number} - Count of peaks
+     */
+    countPeaks: function(prices) {
+        var count = 0;
+        for (var i = 1; i < prices.length - 1; i++) {
+            if (prices[i] > prices[i - 1] && prices[i] > prices[i + 1]) {
+                count++;
+            }
+        }
+        return count;
+    },
+    
+    /**
+     * Count local troughs in price path
+     * A trough is a point lower than both neighbors
+     * @param {number[]} prices - Price path
+     * @returns {number} - Count of troughs
+     */
+    countTroughs: function(prices) {
+        var count = 0;
+        for (var i = 1; i < prices.length - 1; i++) {
+            if (prices[i] < prices[i - 1] && prices[i] < prices[i + 1]) {
+                count++;
+            }
+        }
+        return count;
+    },
+    
+    /**
+     * Get positions of local peaks
+     * @param {number[]} prices - Price path
+     * @returns {number[]} - Array of peak indices
+     */
+    getPeakPositions: function(prices) {
+        var peaks = [];
+        for (var i = 1; i < prices.length - 1; i++) {
+            if (prices[i] > prices[i - 1] && prices[i] > prices[i + 1]) {
+                peaks.push(i);
+            }
+        }
+        return peaks;
+    },
+    
+    /**
+     * Get positions of local troughs
+     * @param {number[]} prices - Price path
+     * @returns {number[]} - Array of trough indices
+     */
+    getTroughPositions: function(prices) {
+        var troughs = [];
+        for (var i = 1; i < prices.length - 1; i++) {
+            if (prices[i] < prices[i - 1] && prices[i] < prices[i + 1]) {
+                troughs.push(i);
+            }
+        }
+        return troughs;
+    },
+    
+    /**
+     * Compute price range (max - min)
+     * @param {number[]} prices - Price path
+     * @returns {number} - Price range
+     */
+    priceRange: function(prices) {
+        return Utils.max(prices) - Utils.min(prices);
+    },
+    
+    /**
+     * Count days price is below starting price
+     * @param {number[]} prices - Price path
+     * @returns {number} - Count of days below start
+     */
+    countBelowStart: function(prices) {
+        var startPrice = prices[0];
+        var count = 0;
+        for (var i = 1; i < prices.length; i++) {
+            if (prices[i] < startPrice) {
+                count++;
+            }
+        }
+        return count;
+    },
+    
+    /**
+     * Compute mean absolute price change
+     * This is the STRONGEST predictor of perceived volatility (Duxbury & Summers)
+     * @param {number[]} prices - Price path
+     * @returns {number} - Mean absolute change
+     */
+    meanAbsoluteChange: function(prices) {
+        var sum = 0;
+        for (var i = 1; i < prices.length; i++) {
+            sum += Math.abs(prices[i] - prices[i - 1]);
+        }
+        return sum / (prices.length - 1);
+    },
+    
+    /**
+     * Generate period labels for x-axis
+     * @param {number} n - Number of periods
+     * @param {number} endPeriod - Final period number (e.g., 0 for "period 0")
+     * @returns {number[]} - Array of period labels
+     */
+    getPeriodLabels: function(n, endPeriod) {
+        endPeriod = endPeriod !== undefined ? endPeriod : 0;
+        var startPeriod = endPeriod - n;
+        var labels = [];
+        for (var i = startPeriod; i <= endPeriod; i++) {
+            labels.push(i);
+        }
+        return labels;
+    }
+};
+
+/**
+ * features.js
+ * Compute all 15 literature-grounded features for price paths
+ * 
+ * Feature Sources:
+ * - Nolte & Schneider (2018): lastNTrend, belowStartDays
+ * - Duxbury & Summers (2018): meanAbsChg (STRONGEST), numDirectionChanges, numPeaks, numTroughs, priceRange
+ * - Grosshans & Zeisberger (2018): halfDiff (convexity)
+ * - Borsboom & Zeisberger (2020): maxPosition, minPosition, largestDrop, largestGain, maxDrawdown
+ * - Traditional: vol, totalReturn
+ */
+
+var Features = {
+    
+    /**
+     * Compute ALL features for a given set of ordered returns
+     * This is the main function to call
+     * @param {number[]} orderedReturns - Returns in display order
+     * @returns {object} - Object containing all 15 features
+     */
+    calculate: function(orderedReturns) {
+        // Generate price path
+        var prices = Prices.fromReturns(orderedReturns, 1.0);
+        var n = orderedReturns.length;
+        
+        // Compute all features
+        return {
+            // === OVERALL RETURN ===
+            totalReturn: this.calcTotalReturn(orderedReturns),
+            
+            // === RECENCY (Nolte & Schneider) ===
+            lastNTrend: this.calcLastNTrend(orderedReturns, Config.RECENCY_PERIODS),
+            
+            // === VOLATILITY PERCEPTION (Duxbury & Summers - STRONGEST predictor) ===
+            meanAbsChg: this.calcMeanAbsChg(prices),
+            
+            // === TRADITIONAL VOLATILITY ===
+            vol: this.calcVolatility(orderedReturns),
+            
+            // === RANGE / AMPLITUDE ===
+            priceRange: this.calcPriceRange(prices),
+            
+            // === DIRECTION CHANGES (Duxbury & Summers - irregularity) ===
+            numDirectionChanges: this.calcDirectionChanges(orderedReturns),
+            
+            // === EXTREMA COUNTS ===
+            numPeaks: this.calcNumPeaks(prices),
+            numTroughs: this.calcNumTroughs(prices),
+            
+            // === EXTREMA POSITIONS (Borsboom - where highs/lows occur) ===
+            maxPosition: this.calcMaxPosition(prices),
+            minPosition: this.calcMinPosition(prices),
+            
+            // === CONVEXITY / SHAPE (Grosshans & Zeisberger) ===
+            halfDiff: this.calcHalfDiff(orderedReturns),
+            
+            // === LOSS FOCUS (Nolte & Schneider) ===
+            belowStartDays: this.calcBelowStartDays(prices),
+            
+            // === DRAWDOWN (risk perception) ===
+            maxDrawdown: this.calcMaxDrawdown(prices),
+            
+            // === CRASHES / RECOVERIES (Borsboom) ===
+            largestDrop: this.calcLargestDrop(orderedReturns),
+            largestGain: this.calcLargestGain(orderedReturns)
+        };
+    },
+    
+    /**
+     * Total cumulative return (multiplicative compounding)
+     */
+    calcTotalReturn: function(returns) {
+        var cumulative = 1;
+        for (var i = 0; i < returns.length; i++) {
+            cumulative *= (1 + returns[i]);
+        }
+        return cumulative - 1;
+    },
+    
+    /**
+     * Mean of last N returns (recency effect)
+     * Nolte & Schneider: Last 5 of 25 periods = 20% of path
+     */
+    calcLastNTrend: function(returns, n) {
+        n = n || Config.RECENCY_PERIODS;
+        if (returns.length < n) {
+            n = returns.length;
+        }
+        var lastN = returns.slice(-n);
+        return Utils.mean(lastN);
+    },
+    
+    /**
+     * Mean absolute price change (Duxbury & Summers)
+     * THIS IS THE STRONGEST PREDICTOR OF PERCEIVED VOLATILITY
+     */
+    calcMeanAbsChg: function(prices) {
+        var sum = 0;
+        for (var i = 1; i < prices.length; i++) {
+            sum += Math.abs(prices[i] - prices[i - 1]);
+        }
+        return sum / (prices.length - 1);
+    },
+    
+    /**
+     * Standard deviation of returns (traditional volatility)
+     */
+    calcVolatility: function(returns) {
+        return Utils.std(returns, 1);
+    },
+    
+    /**
+     * Price range (max - min)
+     */
+    calcPriceRange: function(prices) {
+        return Utils.max(prices) - Utils.min(prices);
+    },
+    
+    /**
+     * Number of direction changes in returns
+     * A direction change occurs when sign(r[i]) != sign(r[i-1])
+     */
+    calcDirectionChanges: function(returns) {
+        var changes = 0;
+        for (var i = 1; i < returns.length; i++) {
+            var prevSign = Math.sign(returns[i - 1]);
+            var currSign = Math.sign(returns[i]);
+            if (prevSign !== currSign && prevSign !== 0 && currSign !== 0) {
+                changes++;
+            }
+        }
+        return changes;
+    },
+    
+    /**
+     * Number of local peaks (price higher than both neighbors)
+     */
+    calcNumPeaks: function(prices) {
+        var count = 0;
+        for (var i = 1; i < prices.length - 1; i++) {
+            if (prices[i] > prices[i - 1] && prices[i] > prices[i + 1]) {
+                count++;
+            }
+        }
+        return count;
+    },
+    
+    /**
+     * Number of local troughs (price lower than both neighbors)
+     */
+    calcNumTroughs: function(prices) {
+        var count = 0;
+        for (var i = 1; i < prices.length - 1; i++) {
+            if (prices[i] < prices[i - 1] && prices[i] < prices[i + 1]) {
+                count++;
+            }
+        }
+        return count;
+    },
+    
+    /**
+     * Position of maximum price (0 = start, 1 = end)
+     * Borsboom: Position of highs/lows affects perception
+     */
+    calcMaxPosition: function(prices) {
+        var maxIdx = Utils.argmax(prices);
+        return maxIdx / (prices.length - 1);
+    },
+    
+    /**
+     * Position of minimum price (0 = start, 1 = end)
+     */
+    calcMinPosition: function(prices) {
+        var minIdx = Utils.argmin(prices);
+        return minIdx / (prices.length - 1);
+    },
+    
+    /**
+     * Half difference (second half sum - first half sum)
+     * Measures convexity/shape (Grosshans & Zeisberger)
+     * Positive = down-up (convex), Negative = up-down (concave)
+     */
+    calcHalfDiff: function(returns) {
+        var n = returns.length;
+        var midpoint = Math.floor(n / 2);
+        
+        var firstHalf = 0;
+        for (var i = 0; i < midpoint; i++) {
+            firstHalf += returns[i];
+        }
+        
+        var secondHalf = 0;
+        for (var i = midpoint; i < n; i++) {
+            secondHalf += returns[i];
+        }
+        
+        return secondHalf - firstHalf;
+    },
+    
+    /**
+     * Days price is below starting price (loss focus)
+     * Nolte & Schneider: Time below reference point
+     */
+    calcBelowStartDays: function(prices) {
+        var startPrice = prices[0];
+        var count = 0;
+        for (var i = 1; i < prices.length; i++) {
+            if (prices[i] < startPrice) {
+                count++;
+            }
+        }
+        return count;
+    },
+    
+    /**
+     * Maximum drawdown (peak-to-trough decline)
+     */
+    calcMaxDrawdown: function(prices) {
+        var maxDrawdown = 0;
+        var peak = prices[0];
+        
+        for (var i = 1; i < prices.length; i++) {
+            if (prices[i] > peak) {
+                peak = prices[i];
+            } else {
+                var drawdown = (peak - prices[i]) / peak;
+                if (drawdown > maxDrawdown) {
+                    maxDrawdown = drawdown;
+                }
+            }
+        }
+        
+        return maxDrawdown;
+    },
+    
+    /**
+     * Largest single-period negative return (crash indicator)
+     */
+    calcLargestDrop: function(returns) {
+        return Utils.min(returns);
+    },
+    
+    /**
+     * Largest single-period positive return (recovery indicator)
+     */
+    calcLargestGain: function(returns) {
+        return Utils.max(returns);
+    },
+    
+    // === COMPARISON UTILITIES ===
+    
+    /**
+     * Compute feature difference between two feature sets
+     */
+    difference: function(f1, f2) {
+        var diff = {};
+        for (var key in f1) {
+            if (f1.hasOwnProperty(key) && f2.hasOwnProperty(key)) {
+                diff[key] = f1[key] - f2[key];
+            }
+        }
+        return diff;
+    },
+    
+    /**
+     * Compute absolute feature difference
+     */
+    absDifference: function(f1, f2) {
+        var diff = {};
+        for (var key in f1) {
+            if (f1.hasOwnProperty(key) && f2.hasOwnProperty(key)) {
+                diff[key] = Math.abs(f1[key] - f2[key]);
+            }
+        }
+        return diff;
+    },
+    
+    /**
+     * Normalize features to [0,1] range using Config ranges
+     */
+    normalize: function(features) {
+        return Utils.normalizeFeatures(features, Config.FEATURE_RANGES);
+    },
+    
+    /**
+     * Compute weighted distance between two feature sets
+     * Features are normalized first, then weighted distance computed
+     */
+    distance: function(f1, f2) {
+        var norm1 = this.normalize(f1);
+        var norm2 = this.normalize(f2);
+        return Utils.weightedDistance(norm1, norm2, Config.FEATURE_WEIGHTS);
+    },
+    
+    /**
+     * Check if features pass all filtering criteria
+     */
+    passesFilters: function(features) {
+        return Utils.passesFilters(features, Config.BASE_FILTERS);
+    },
+    
+    /**
+     * Format features for display
+     */
+    format: function(features) {
+        var formatted = {};
+        for (var key in features) {
+            if (features.hasOwnProperty(key)) {
+                var value = features[key];
+                if (typeof value === 'number') {
+                    // Determine formatting based on feature type
+                    if (key.indexOf('num') === 0 || key === 'belowStartDays') {
+                        formatted[key] = Math.round(value);
+                    } else if (key.indexOf('Position') !== -1) {
+                        formatted[key] = Utils.formatNumber(value, 2);
+                    } else {
+                        formatted[key] = Utils.formatNumber(value, 4);
+                    }
+                } else {
+                    formatted[key] = value;
+                }
+            }
+        }
+        return formatted;
+    },
+    
+    /**
+     * Get feature names grouped by category
+     */
+    getFeatureCategories: function() {
+        return {
+            'Return': ['totalReturn'],
+            'Recency': ['lastNTrend'],
+            'Volatility Perception': ['meanAbsChg', 'vol'],
+            'Range/Amplitude': ['priceRange'],
+            'Direction/Irregularity': ['numDirectionChanges'],
+            'Extrema': ['numPeaks', 'numTroughs', 'maxPosition', 'minPosition'],
+            'Shape/Convexity': ['halfDiff'],
+            'Loss Focus': ['belowStartDays', 'maxDrawdown'],
+            'Crashes/Recoveries': ['largestDrop', 'largestGain']
+        };
+    },
+    
+    /**
+     * Get feature descriptions for UI
+     */
+    getFeatureDescriptions: function() {
+        return {
+            totalReturn: 'Overall cumulative return (multiplicative)',
+            lastNTrend: 'Mean of last ' + Config.RECENCY_PERIODS + ' returns (recency)',
+            meanAbsChg: 'Mean absolute price change (STRONGEST volatility predictor)',
+            vol: 'Standard deviation of returns',
+            priceRange: 'Max price minus min price',
+            numDirectionChanges: 'Count of sign changes in returns',
+            numPeaks: 'Count of local price maxima',
+            numTroughs: 'Count of local price minima',
+            maxPosition: 'Position of max price (0=start, 1=end)',
+            minPosition: 'Position of min price (0=start, 1=end)',
+            halfDiff: 'Second half returns minus first half (convexity)',
+            belowStartDays: 'Days price below starting price',
+            maxDrawdown: 'Maximum peak-to-trough decline',
+            largestDrop: 'Largest single negative return',
+            largestGain: 'Largest single positive return'
+        };
+    }
+};
+
+/**
+ * matching.js
+ * Find optimal P1/P2 pairs from base return sets
+ * 
+ * Strategy:
+ * 1. For each base, generate many random permutations
+ * 2. Pick P1 as a "central" permutation (close to feature median)
+ * 3. Find P2 as the permutation closest to P1 in feature space but different path
+ */
+
+var Matching = {
+    
+    /**
+     * Process a single base to find optimal P1 and P2 permutations
+     * @param {object} base - Base object with returns array
+     * @param {number} numCandidates - Number of permutations to try
+     * @param {function} randomFn - Random number generator
+     * @param {function} progressFn - Progress callback (optional)
+     * @returns {object} - Processed base with P1 and P2
+     */
+    processBase: function(base, numCandidates, randomFn, progressFn) {
+        numCandidates = numCandidates || Config.CANDIDATES_PER_BASE;
+        randomFn = randomFn || Utils.random;
+        
+        var n = base.returns.length;
+        
+        // Generate all candidate permutations and their features
+        var candidates = [];
+        for (var c = 0; c < numCandidates; c++) {
+            var perm = Utils.randomPermutation(n, randomFn);
+            var orderedReturns = Utils.applyPermutation(base.returns, perm);
+            var features = Features.calculate(orderedReturns);
+            
+            candidates.push({
+                permutation: perm,
+                features: features
+            });
+            
+            // Report progress periodically
+            if (progressFn && c % 1000 === 0) {
+                progressFn(c / numCandidates);
+            }
+        }
+        
+        // Select P1: Pick a "central" permutation
+        // Strategy: Use the first candidate that passes all filters
+        // (Alternative: find one closest to median features)
+        var p1 = this.selectP1(candidates);
+        
+        if (!p1) {
+            // No valid P1 found, return null
+            return null;
+        }
+        
+        // Find P2: Closest to P1 in feature space but different permutation
+        var p2 = this.findBestMatch(p1, candidates);
+        
+        return {
+            id: base.id,
+            returns: base.returns,
+            totalReturn: base.totalReturn,
+            n: n,
+            
+            P1: {
+                permutation: p1.permutation,
+                orderedReturns: Utils.applyPermutation(base.returns, p1.permutation),
+                features: p1.features
+            },
+            
+            P2: {
+                permutation: p2.permutation,
+                orderedReturns: Utils.applyPermutation(base.returns, p2.permutation),
+                features: p2.features
+            },
+            
+            matchDistance: Features.distance(p1.features, p2.features),
+            numCandidates: numCandidates
+        };
+    },
+    
+    /**
+     * Select P1 from candidates
+     * Strategy: Pick first candidate that passes filters
+     * @param {object[]} candidates - Array of candidate objects
+     * @returns {object} - Selected P1 candidate
+     */
+    selectP1: function(candidates) {
+        for (var i = 0; i < candidates.length; i++) {
+            if (Features.passesFilters(candidates[i].features)) {
+                return candidates[i];
+            }
+        }
+        // Fallback: return first candidate
+        return candidates[0];
+    },
+    
+    /**
+     * Find best P2 match for given P1
+     * @param {object} p1 - P1 candidate
+     * @param {object[]} candidates - All candidates
+     * @returns {object} - Best matching P2
+     */
+    findBestMatch: function(p1, candidates) {
+        var bestCandidate = null;
+        var bestDistance = Infinity;
+        var minDistance = Config.MIN_PERMUTATION_DISTANCE || 0.001;
+        
+        for (var i = 0; i < candidates.length; i++) {
+            var candidate = candidates[i];
+            
+            // Skip if same permutation as P1
+            if (this.samePermutation(p1.permutation, candidate.permutation)) {
+                continue;
+            }
+            
+            // Compute feature distance
+            var dist = Features.distance(p1.features, candidate.features);
+            
+            // Skip if too similar (might be nearly identical path)
+            if (dist < minDistance) {
+                continue;
+            }
+            
+            // Check if this is the best so far
+            if (dist < bestDistance) {
+                bestDistance = dist;
+                bestCandidate = candidate;
+            }
+        }
+        
+        // Fallback: if no good match found, return a different candidate
+        if (!bestCandidate) {
+            for (var i = 0; i < candidates.length; i++) {
+                if (!this.samePermutation(p1.permutation, candidates[i].permutation)) {
+                    return candidates[i];
+                }
+            }
+        }
+        
+        return bestCandidate;
+    },
+    
+    /**
+     * Check if two permutations are identical
+     */
+    samePermutation: function(perm1, perm2) {
+        if (perm1.length !== perm2.length) return false;
+        for (var i = 0; i < perm1.length; i++) {
+            if (perm1[i] !== perm2[i]) return false;
+        }
+        return true;
+    },
+    
+    /**
+     * Process multiple bases to create matched pool
+     * @param {object[]} bases - Array of base objects
+     * @param {number} numCandidates - Candidates per base
+     * @param {function} randomFn - Random function
+     * @param {function} progressFn - Progress callback (baseIndex, total)
+     * @returns {object[]} - Array of processed bases with P1/P2
+     */
+    processPool: function(bases, numCandidates, randomFn, progressFn) {
+        var processed = [];
+        
+        for (var i = 0; i < bases.length; i++) {
+            var result = this.processBase(bases[i], numCandidates, randomFn);
+            
+            if (result) {
+                processed.push(result);
+            }
+            
+            if (progressFn) {
+                progressFn(i + 1, bases.length);
+            }
+        }
+        
+        return processed;
+    },
+    
+    /**
+     * Compute statistics for matched pool
+     */
+    computePoolStatistics: function(pool) {
+        var distances = [];
+        var features = {
+            P1: {},
+            P2: {}
+        };
+        
+        // Initialize feature arrays
+        var featureNames = Object.keys(Config.FEATURE_WEIGHTS);
+        for (var f = 0; f < featureNames.length; f++) {
+            var name = featureNames[f];
+            features.P1[name] = [];
+            features.P2[name] = [];
+        }
+        
+        // Collect data
+        for (var i = 0; i < pool.length; i++) {
+            var item = pool[i];
+            distances.push(item.matchDistance);
+            
+            for (var f = 0; f < featureNames.length; f++) {
+                var name = featureNames[f];
+                features.P1[name].push(item.P1.features[name]);
+                features.P2[name].push(item.P2.features[name]);
+            }
+        }
+        
+        // Compute statistics
+        var stats = {
+            poolSize: pool.length,
+            matchDistance: {
+                mean: Utils.mean(distances),
+                std: Utils.std(distances),
+                min: Utils.min(distances),
+                max: Utils.max(distances)
+            },
+            features: {}
+        };
+        
+        for (var f = 0; f < featureNames.length; f++) {
+            var name = featureNames[f];
+            stats.features[name] = {
+                P1: {
+                    mean: Utils.mean(features.P1[name]),
+                    std: Utils.std(features.P1[name]),
+                    min: Utils.min(features.P1[name]),
+                    max: Utils.max(features.P1[name])
+                },
+                P2: {
+                    mean: Utils.mean(features.P2[name]),
+                    std: Utils.std(features.P2[name]),
+                    min: Utils.min(features.P2[name]),
+                    max: Utils.max(features.P2[name])
+                },
+                meanDiff: Utils.mean(features.P1[name]) - Utils.mean(features.P2[name])
+            };
+        }
+        
+        return stats;
+    },
+    
+    /**
+     * Validate matching quality
+     * Returns issues found
+     */
+    validatePool: function(pool) {
+        var issues = [];
+        
+        for (var i = 0; i < pool.length; i++) {
+            var item = pool[i];
+            
+            // Check that P1 and P2 have same total return
+            var p1Return = item.P1.features.totalReturn;
+            var p2Return = item.P2.features.totalReturn;
+            if (Math.abs(p1Return - p2Return) > 0.0001) {
+                issues.push({
+                    type: 'return_mismatch',
+                    base: item.id,
+                    p1Return: p1Return,
+                    p2Return: p2Return
+                });
+            }
+            
+            // Check match distance is reasonable
+            if (item.matchDistance > 1.0) {
+                issues.push({
+                    type: 'high_distance',
+                    base: item.id,
+                    distance: item.matchDistance
+                });
+            }
+            
+            // Check permutations are different
+            if (this.samePermutation(item.P1.permutation, item.P2.permutation)) {
+                issues.push({
+                    type: 'same_permutation',
+                    base: item.id
+                });
+            }
+        }
+        
+        return issues;
+    }
+};
+
+/**
+ * generator.js
+ * Main orchestrator for generating price path pools and subject assignments
+ */
+
+var Generator = {
+    
+    /**
+     * Generate complete experiment data
+     * @param {object} options - Generation options
+     * @param {function} progressFn - Progress callback
+     * @returns {object} - Complete experiment data
+     */
+    generate: function(options, progressFn) {
+        options = options || {};
+        
+        var config = {
+            poolSize: options.poolSize || Config.POOL_SIZE,
+            candidatesPerBase: options.candidatesPerBase || Config.CANDIDATES_PER_BASE,
+            numSubjects: options.numSubjects || Config.NUM_SUBJECTS,
+            tasksPerBlock: options.tasksPerBlock || Config.TASKS_PER_BLOCK,
+            periods: options.periods || Config.PERIODS,
+            pUp: options.pUp !== undefined ? options.pUp : Config.P_UP,
+            seed: options.seed || null
+        };
+        
+        // Set up random function (seeded if specified)
+        var randomFn = config.seed ? 
+            Utils.createSeededRandom(config.seed) : 
+            Utils.random;
+        
+        // Report progress
+        var reportProgress = function(stage, progress, message) {
+            if (progressFn) {
+                progressFn({
+                    stage: stage,
+                    progress: progress,
+                    message: message
+                });
+            }
+        };
+        
+        reportProgress('init', 0, 'Initializing...');
+        
+        // Step 1: Generate base return sets
+        reportProgress('bases', 0.1, 'Generating base return sets...');
+        var bases = this.generateBases(config.poolSize * 2, config, randomFn);
+        
+        // Step 2: Filter bases
+        reportProgress('filter', 0.2, 'Filtering bases...');
+        var filteredBases = this.filterBases(bases, config.poolSize);
+        
+        // Step 3: Process bases to find P1/P2 matches
+        reportProgress('matching', 0.3, 'Finding P1/P2 matches...');
+        var pool = this.processPool(filteredBases, config.candidatesPerBase, randomFn, function(done, total) {
+            var progress = 0.3 + (done / total) * 0.5;
+            reportProgress('matching', progress, 'Processing base ' + done + '/' + total);
+        });
+        
+        // Step 4: Compute pool statistics
+        reportProgress('stats', 0.85, 'Computing statistics...');
+        var poolStats = Matching.computePoolStatistics(pool);
+        
+        // Step 5: Create subject assignments
+        reportProgress('subjects', 0.9, 'Creating subject assignments...');
+        var subjects = this.createSubjectAssignments(
+            pool, 
+            config.numSubjects, 
+            config.tasksPerBlock, 
+            randomFn
+        );
+        
+        // Step 6: Validate
+        reportProgress('validate', 0.95, 'Validating...');
+        var validation = Matching.validatePool(pool);
+        
+        reportProgress('complete', 1.0, 'Complete!');
+        
+        return {
+            metadata: {
+                generated: new Date().toISOString(),
+                version: '1.0',
+                config: config
+            },
+            pool: pool,
+            poolStatistics: poolStats,
+            subjects: subjects,
+            validation: validation
+        };
+    },
+    
+    /**
+     * Generate base return sets (more than needed to allow filtering)
+     */
+    generateBases: function(count, config, randomFn) {
+        var bases = [];
+        for (var i = 0; i < count; i++) {
+            var base = Returns.generateBase(
+                config.periods,
+                config.pUp,
+                undefined,
+                undefined,
+                randomFn
+            );
+            base.id = Utils.paddedId('B', i + 1, 4);
+            bases.push(base);
+        }
+        return bases;
+    },
+    
+    /**
+     * Filter bases and select diverse subset
+     */
+    filterBases: function(bases, targetCount) {
+        // First pass: filter by criteria
+        var filtered = [];
+        
+        for (var i = 0; i < bases.length; i++) {
+            var base = bases[i];
+            
+            // Compute features for filtering
+            var features = Features.calculate(base.returns);
+            
+            // Check against filters
+            if (Features.passesFilters(features)) {
+                filtered.push(base);
+            }
+        }
+        
+        // If we have enough, take first targetCount
+        if (filtered.length >= targetCount) {
+            return filtered.slice(0, targetCount);
+        }
+        
+        // If not enough passed filters, add some that didn't pass
+        var remaining = targetCount - filtered.length;
+        var notFiltered = bases.filter(function(b) {
+            return filtered.indexOf(b) === -1;
+        });
+        
+        for (var i = 0; i < remaining && i < notFiltered.length; i++) {
+            filtered.push(notFiltered[i]);
+        }
+        
+        return filtered;
+    },
+    
+    /**
+     * Process all bases to find P1/P2 matches
+     */
+    processPool: function(bases, candidatesPerBase, randomFn, progressFn) {
+        return Matching.processPool(bases, candidatesPerBase, randomFn, progressFn);
+    },
+    
+    /**
+     * Create subject assignments
+     * Each subject gets tasksPerBlock bases for pre and post
+     * @param {object[]} pool - Pool of matched bases
+     * @param {number} numSubjects - Number of subjects
+     * @param {number} tasksPerBlock - Tasks per block (pre and post)
+     * @param {function} randomFn - Random function
+     * @returns {object[]} - Array of subject assignments
+     */
+    createSubjectAssignments: function(pool, numSubjects, tasksPerBlock, randomFn) {
+        var subjects = [];
+        var poolSize = pool.length;
+        
+        for (var s = 0; s < numSubjects; s++) {
+            // Randomly select tasksPerBlock bases for this subject
+            // Using sampling with replacement if pool is smaller than needed
+            var selectedBases = [];
+            var selectedIndices = [];
+            
+            for (var t = 0; t < tasksPerBlock; t++) {
+                var idx = Math.floor(randomFn() * poolSize);
+                selectedIndices.push(idx);
+                selectedBases.push(pool[idx].id);
+            }
+            
+            // Create random order for pre and post tasks
+            var preOrder = Utils.shuffle(Utils.range(tasksPerBlock), randomFn);
+            var postOrder = Utils.shuffle(Utils.range(tasksPerBlock), randomFn);
+            
+            subjects.push({
+                subjectId: Utils.paddedId('S', s + 1, 4),
+                assignedBases: selectedBases,
+                baseIndices: selectedIndices,
+                preTaskOrder: preOrder,
+                postTaskOrder: postOrder
+            });
+        }
+        
+        return subjects;
+    },
+    
+    /**
+     * Get pre-intervention tasks for a subject
+     * @param {object} experimentData - Full experiment data
+     * @param {string} subjectId - Subject ID
+     * @returns {object[]} - Array of task objects with price paths
+     */
+    getPreTasks: function(experimentData, subjectId) {
+        var subject = this.findSubject(experimentData, subjectId);
+        if (!subject) return null;
+        
+        var tasks = [];
+        for (var i = 0; i < subject.preTaskOrder.length; i++) {
+            var taskIdx = subject.preTaskOrder[i];
+            var baseId = subject.assignedBases[taskIdx];
+            var baseData = this.findBase(experimentData, baseId);
+            
+            tasks.push({
+                taskNumber: i + 1,
+                baseId: baseId,
+                orderedReturns: baseData.P1.orderedReturns,
+                features: baseData.P1.features,
+                prices: Prices.generatePath(baseData.P1.orderedReturns)
+            });
+        }
+        
+        return tasks;
+    },
+    
+    /**
+     * Get post-intervention tasks for a subject
+     */
+    getPostTasks: function(experimentData, subjectId) {
+        var subject = this.findSubject(experimentData, subjectId);
+        if (!subject) return null;
+        
+        var tasks = [];
+        for (var i = 0; i < subject.postTaskOrder.length; i++) {
+            var taskIdx = subject.postTaskOrder[i];
+            var baseId = subject.assignedBases[taskIdx];
+            var baseData = this.findBase(experimentData, baseId);
+            
+            tasks.push({
+                taskNumber: i + 1,
+                baseId: baseId,
+                orderedReturns: baseData.P2.orderedReturns,
+                features: baseData.P2.features,
+                prices: Prices.generatePath(baseData.P2.orderedReturns)
+            });
+        }
+        
+        return tasks;
+    },
+    
+    /**
+     * Find subject by ID
+     */
+    findSubject: function(experimentData, subjectId) {
+        for (var i = 0; i < experimentData.subjects.length; i++) {
+            if (experimentData.subjects[i].subjectId === subjectId) {
+                return experimentData.subjects[i];
+            }
+        }
+        return null;
+    },
+    
+    /**
+     * Find base by ID
+     */
+    findBase: function(experimentData, baseId) {
+        for (var i = 0; i < experimentData.pool.length; i++) {
+            if (experimentData.pool[i].id === baseId) {
+                return experimentData.pool[i];
+            }
+        }
+        return null;
+    },
+    
+    /**
+     * Get a random subject ID
+     */
+    getRandomSubjectId: function(experimentData, randomFn) {
+        randomFn = randomFn || Utils.random;
+        var idx = Math.floor(randomFn() * experimentData.subjects.length);
+        return experimentData.subjects[idx].subjectId;
+    },
+    
+    /**
+     * Export pool to simplified format for experiment use
+     */
+    exportForExperiment: function(experimentData) {
+        var output = {
+            metadata: experimentData.metadata,
+            subjects: experimentData.subjects,
+            bases: {}
+        };
+        
+        // Simplified base data (just what's needed for experiment)
+        for (var i = 0; i < experimentData.pool.length; i++) {
+            var base = experimentData.pool[i];
+            output.bases[base.id] = {
+                P1: {
+                    returns: base.P1.orderedReturns,
+                    features: base.P1.features
+                },
+                P2: {
+                    returns: base.P2.orderedReturns,
+                    features: base.P2.features
+                }
+            };
+        }
+        
+        return output;
+    }
+};
+
+/**
+ * charts.js
+ * Canvas-based chart rendering for price paths
+ * No external dependencies - pure JavaScript
+ */
+
+var Charts = {
+    
+    /**
+     * Create a price path chart
+     * @param {HTMLCanvasElement} canvas - Canvas element
+     * @param {object} options - Chart options
+     * @returns {object} - Chart instance
+     */
+    createPriceChart: function(canvas, options) {
+        options = options || {};
+        
+        var ctx = canvas.getContext('2d');
+        var width = canvas.width;
+        var height = canvas.height;
+        
+        var margin = options.margin || Config.CHART.MARGIN;
+        var colors = options.colors || Config.CHART.COLORS;
+        
+        var chartWidth = width - margin.left - margin.right;
+        var chartHeight = height - margin.top - margin.bottom;
+        
+        var chart = {
+            canvas: canvas,
+            ctx: ctx,
+            width: width,
+            height: height,
+            margin: margin,
+            colors: colors,
+            chartWidth: chartWidth,
+            chartHeight: chartHeight,
+            data: []
+        };
+        
+        return chart;
+    },
+    
+    /**
+     * Draw a single price path on chart
+     * @param {object} chart - Chart instance
+     * @param {number[]} prices - Price array (normalized, final = 1.0)
+     * @param {string} color - Line color
+     * @param {number} lineWidth - Line width
+     * @param {string} label - Legend label
+     */
+    drawPath: function(chart, prices, color, lineWidth, label) {
+        var ctx = chart.ctx;
+        var margin = chart.margin;
+        
+        // Store data for later reference
+        chart.data.push({
+            prices: prices,
+            color: color,
+            label: label
+        });
+        
+        // Compute scales
+        var xScale = chart.chartWidth / (prices.length - 1);
+        
+        // Get y range from all data
+        var allPrices = [];
+        for (var d = 0; d < chart.data.length; d++) {
+            allPrices = allPrices.concat(chart.data[d].prices);
+        }
+        var yMin = Utils.min(allPrices) * 0.95;
+        var yMax = Utils.max(allPrices) * 1.05;
+        var yRange = yMax - yMin;
+        
+        // Draw the line
+        ctx.beginPath();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lineWidth || 2;
+        
+        for (var i = 0; i < prices.length; i++) {
+            var x = margin.left + i * xScale;
+            var y = margin.top + chart.chartHeight - ((prices[i] - yMin) / yRange) * chart.chartHeight;
+            
+            if (i === 0) {
+                ctx.moveTo(x, y);
+            } else {
+                ctx.lineTo(x, y);
+            }
+        }
+        
+        ctx.stroke();
+    },
+    
+    /**
+     * Clear and redraw chart with current data
+     */
+    redraw: function(chart) {
+        var ctx = chart.ctx;
+        var margin = chart.margin;
+        var colors = chart.colors;
+        
+        // Clear canvas
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, chart.width, chart.height);
+        
+        // Compute y range from all data
+        var allPrices = [];
+        for (var d = 0; d < chart.data.length; d++) {
+            allPrices = allPrices.concat(chart.data[d].prices);
+        }
+        
+        if (allPrices.length === 0) return;
+        
+        var yMin = Utils.min(allPrices) * 0.95;
+        var yMax = Utils.max(allPrices) * 1.05;
+        var yRange = yMax - yMin;
+        
+        // Find max x length
+        var maxLen = 0;
+        for (var d = 0; d < chart.data.length; d++) {
+            if (chart.data[d].prices.length > maxLen) {
+                maxLen = chart.data[d].prices.length;
+            }
+        }
+        
+        var xScale = chart.chartWidth / (maxLen - 1);
+        
+        // Draw grid
+        this.drawGrid(chart, yMin, yMax, maxLen);
+        
+        // Draw reference line at y = 1.0 (final price)
+        if (yMin < 1.0 && yMax > 1.0) {
+            var refY = margin.top + chart.chartHeight - ((1.0 - yMin) / yRange) * chart.chartHeight;
+            ctx.beginPath();
+            ctx.strokeStyle = colors.REFERENCE;
+            ctx.lineWidth = 1;
+            ctx.setLineDash([5, 5]);
+            ctx.moveTo(margin.left, refY);
+            ctx.lineTo(margin.left + chart.chartWidth, refY);
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+        
+        // Draw each path
+        for (var d = 0; d < chart.data.length; d++) {
+            var data = chart.data[d];
+            var prices = data.prices;
+            
+            ctx.beginPath();
+            ctx.strokeStyle = data.color;
+            ctx.lineWidth = 2;
+            
+            for (var i = 0; i < prices.length; i++) {
+                var x = margin.left + i * xScale;
+                var y = margin.top + chart.chartHeight - ((prices[i] - yMin) / yRange) * chart.chartHeight;
+                
+                if (i === 0) {
+                    ctx.moveTo(x, y);
+                } else {
+                    ctx.lineTo(x, y);
+                }
+            }
+            
+            ctx.stroke();
+        }
+        
+        // Draw axes
+        this.drawAxes(chart, yMin, yMax, maxLen);
+        
+        // Draw legend
+        if (chart.data.length > 1) {
+            this.drawLegend(chart);
+        }
+    },
+    
+    /**
+     * Draw grid lines
+     */
+    drawGrid: function(chart, yMin, yMax, xLen) {
+        var ctx = chart.ctx;
+        var margin = chart.margin;
+        var colors = chart.colors;
+        
+        ctx.strokeStyle = colors.GRID;
+        ctx.lineWidth = 1;
+        
+        // Horizontal grid lines (5 lines)
+        var yStep = chart.chartHeight / 4;
+        for (var i = 0; i <= 4; i++) {
+            var y = margin.top + i * yStep;
+            ctx.beginPath();
+            ctx.moveTo(margin.left, y);
+            ctx.lineTo(margin.left + chart.chartWidth, y);
+            ctx.stroke();
+        }
+        
+        // Vertical grid lines (based on data length)
+        var numXLines = Math.min(10, xLen);
+        var xStep = chart.chartWidth / numXLines;
+        for (var i = 0; i <= numXLines; i++) {
+            var x = margin.left + i * xStep;
+            ctx.beginPath();
+            ctx.moveTo(x, margin.top);
+            ctx.lineTo(x, margin.top + chart.chartHeight);
+            ctx.stroke();
+        }
+    },
+    
+    /**
+     * Draw axes with labels
+     */
+    drawAxes: function(chart, yMin, yMax, xLen) {
+        var ctx = chart.ctx;
+        var margin = chart.margin;
+        var colors = chart.colors;
+        
+        ctx.strokeStyle = colors.AXIS;
+        ctx.fillStyle = colors.AXIS;
+        ctx.lineWidth = 2;
+        ctx.font = '12px Arial';
+        
+        // Y axis
+        ctx.beginPath();
+        ctx.moveTo(margin.left, margin.top);
+        ctx.lineTo(margin.left, margin.top + chart.chartHeight);
+        ctx.stroke();
+        
+        // Y axis labels
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        var yStep = chart.chartHeight / 4;
+        var yValStep = (yMax - yMin) / 4;
+        for (var i = 0; i <= 4; i++) {
+            var y = margin.top + i * yStep;
+            var val = yMax - i * yValStep;
+            ctx.fillText(val.toFixed(2), margin.left - 5, y);
+        }
+        
+        // X axis
+        ctx.beginPath();
+        ctx.moveTo(margin.left, margin.top + chart.chartHeight);
+        ctx.lineTo(margin.left + chart.chartWidth, margin.top + chart.chartHeight);
+        ctx.stroke();
+        
+        // X axis labels (periods)
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        var numLabels = Math.min(6, xLen);
+        var labelStep = Math.floor((xLen - 1) / (numLabels - 1));
+        var xPixelStep = chart.chartWidth / (xLen - 1);
+        
+        for (var i = 0; i < numLabels; i++) {
+            var periodIdx = i * labelStep;
+            if (periodIdx >= xLen) periodIdx = xLen - 1;
+            
+            var x = margin.left + periodIdx * xPixelStep;
+            var period = periodIdx - (xLen - 1); // Labels from -(n-1) to 0
+            ctx.fillText(period.toString(), x, margin.top + chart.chartHeight + 5);
+        }
+        
+        // Axis titles
+        ctx.font = '14px Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText('Period', margin.left + chart.chartWidth / 2, chart.height - 5);
+        
+        ctx.save();
+        ctx.translate(15, margin.top + chart.chartHeight / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillText('Price (ECU)', 0, 0);
+        ctx.restore();
+    },
+    
+    /**
+     * Draw legend
+     */
+    drawLegend: function(chart) {
+        var ctx = chart.ctx;
+        var margin = chart.margin;
+        
+        var legendX = margin.left + chart.chartWidth - 100;
+        var legendY = margin.top + 10;
+        var lineHeight = 20;
+        
+        ctx.font = '12px Arial';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        
+        for (var i = 0; i < chart.data.length; i++) {
+            var data = chart.data[i];
+            var y = legendY + i * lineHeight;
+            
+            // Draw line sample
+            ctx.strokeStyle = data.color;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(legendX, y);
+            ctx.lineTo(legendX + 20, y);
+            ctx.stroke();
+            
+            // Draw label
+            ctx.fillStyle = chart.colors.AXIS;
+            ctx.fillText(data.label || ('Series ' + (i + 1)), legendX + 25, y);
+        }
+    },
+    
+    /**
+     * Clear chart data and canvas
+     */
+    clear: function(chart) {
+        chart.data = [];
+        chart.ctx.fillStyle = '#ffffff';
+        chart.ctx.fillRect(0, 0, chart.width, chart.height);
+    },
+    
+    /**
+     * Convenience: Draw P1 and P2 comparison chart
+     */
+    drawComparison: function(canvas, p1Prices, p2Prices, options) {
+        options = options || {};
+        
+        var chart = this.createPriceChart(canvas, options);
+        
+        chart.data.push({
+            prices: p1Prices,
+            color: Config.CHART.COLORS.P1,
+            label: options.p1Label || 'P1 (Pre)'
+        });
+        
+        chart.data.push({
+            prices: p2Prices,
+            color: Config.CHART.COLORS.P2,
+            label: options.p2Label || 'P2 (Post)'
+        });
+        
+        this.redraw(chart);
+        
+        return chart;
+    },
+    
+    /**
+     * Draw single path
+     */
+    drawSingle: function(canvas, prices, options) {
+        options = options || {};
+        
+        var chart = this.createPriceChart(canvas, options);
+        
+        chart.data.push({
+            prices: prices,
+            color: options.color || Config.CHART.COLORS.P1,
+            label: options.label || ''
+        });
+        
+        this.redraw(chart);
+        
+        return chart;
+    },
+    
+    /**
+     * Create feature comparison bar chart
+     */
+    drawFeatureComparison: function(canvas, f1, f2, featureNames) {
+        featureNames = featureNames || Object.keys(Config.FEATURE_WEIGHTS);
+        
+        var ctx = canvas.getContext('2d');
+        var width = canvas.width;
+        var height = canvas.height;
+        var margin = { top: 30, right: 20, bottom: 60, left: 120 };
+        
+        var chartWidth = width - margin.left - margin.right;
+        var chartHeight = height - margin.top - margin.bottom;
+        
+        var barHeight = chartHeight / featureNames.length - 4;
+        var barOffset = barHeight / 2 + 2;
+        
+        // Clear
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, width, height);
+        
+        // Normalize features
+        var norm1 = Features.normalize(f1);
+        var norm2 = Features.normalize(f2);
+        
+        // Draw bars
+        for (var i = 0; i < featureNames.length; i++) {
+            var name = featureNames[i];
+            var y = margin.top + i * (barHeight + 4);
+            
+            // P1 bar (blue)
+            var val1 = norm1[name] || 0;
+            ctx.fillStyle = Config.CHART.COLORS.P1;
+            ctx.fillRect(margin.left, y, val1 * chartWidth, barHeight / 2 - 1);
+            
+            // P2 bar (red)
+            var val2 = norm2[name] || 0;
+            ctx.fillStyle = Config.CHART.COLORS.P2;
+            ctx.fillRect(margin.left, y + barHeight / 2, val2 * chartWidth, barHeight / 2 - 1);
+            
+            // Label
+            ctx.fillStyle = '#374151';
+            ctx.font = '11px Arial';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(name, margin.left - 5, y + barHeight / 2);
+        }
+        
+        // Title
+        ctx.font = '14px Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText('Feature Comparison (Normalized)', width / 2, 15);
+        
+        // Legend
+        ctx.font = '12px Arial';
+        ctx.textAlign = 'left';
+        ctx.fillStyle = Config.CHART.COLORS.P1;
+        ctx.fillRect(margin.left, height - 25, 20, 10);
+        ctx.fillStyle = '#374151';
+        ctx.fillText('P1', margin.left + 25, height - 20);
+        
+        ctx.fillStyle = Config.CHART.COLORS.P2;
+        ctx.fillRect(margin.left + 60, height - 25, 20, 10);
+        ctx.fillStyle = '#374151';
+        ctx.fillText('P2', margin.left + 85, height - 20);
+    }
+};
+
+/**
+ * exporter.js
+ * JSON export and import functionality
+ */
+
+var Exporter = {
+    
+    /**
+     * Export experiment data to JSON string
+     * @param {object} data - Experiment data
+     * @param {boolean} pretty - Pretty print JSON
+     * @returns {string} - JSON string
+     */
+    toJSON: function(data, pretty) {
+        if (pretty) {
+            return JSON.stringify(data, null, 2);
+        }
+        return JSON.stringify(data);
+    },
+    
+    /**
+     * Import experiment data from JSON string
+     * @param {string} jsonString - JSON string
+     * @returns {object} - Experiment data
+     */
+    fromJSON: function(jsonString) {
+        return JSON.parse(jsonString);
+    },
+    
+    /**
+     * Download data as JSON file
+     * @param {object} data - Experiment data
+     * @param {string} filename - File name (without extension)
+     */
+    downloadJSON: function(data, filename) {
+        filename = filename || 'experiment_data';
+        var json = this.toJSON(data, true);
+        var blob = new Blob([json], { type: 'application/json' });
+        var url = URL.createObjectURL(blob);
+        
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = filename + '.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    },
+    
+    /**
+     * Export to simplified format for nodegame
+     * @param {object} data - Full experiment data
+     * @returns {object} - Simplified data
+     */
+    toNodegameFormat: function(data) {
+        var output = {
+            metadata: {
+                generated: data.metadata.generated,
+                version: data.metadata.version,
+                periods: data.metadata.config.periods,
+                pUp: data.metadata.config.pUp,
+                numSubjects: data.subjects.length,
+                poolSize: data.pool.length
+            },
+            subjects: {},
+            bases: {}
+        };
+        
+        // Convert subjects to object keyed by ID
+        for (var s = 0; s < data.subjects.length; s++) {
+            var subj = data.subjects[s];
+            output.subjects[subj.subjectId] = {
+                assignedBases: subj.assignedBases,
+                preTaskOrder: subj.preTaskOrder,
+                postTaskOrder: subj.postTaskOrder
+            };
+        }
+        
+        // Convert bases to object keyed by ID
+        for (var b = 0; b < data.pool.length; b++) {
+            var base = data.pool[b];
+            output.bases[base.id] = {
+                totalReturn: base.totalReturn,
+                P1: {
+                    returns: base.P1.orderedReturns
+                },
+                P2: {
+                    returns: base.P2.orderedReturns
+                }
+            };
+        }
+        
+        return output;
+    },
+    
+    /**
+     * Export to CSV format (summary statistics)
+     * @param {object} data - Full experiment data
+     * @returns {string} - CSV string
+     */
+    toCSV: function(data) {
+        var lines = [];
+        
+        // Header
+        var featureNames = Object.keys(Config.FEATURE_WEIGHTS);
+        var header = ['baseId', 'totalReturn'];
+        for (var f = 0; f < featureNames.length; f++) {
+            header.push('P1_' + featureNames[f]);
+        }
+        for (var f = 0; f < featureNames.length; f++) {
+            header.push('P2_' + featureNames[f]);
+        }
+        header.push('matchDistance');
+        lines.push(header.join(','));
+        
+        // Data rows
+        for (var i = 0; i < data.pool.length; i++) {
+            var base = data.pool[i];
+            var row = [base.id, base.totalReturn];
+            
+            for (var f = 0; f < featureNames.length; f++) {
+                row.push(base.P1.features[featureNames[f]]);
+            }
+            for (var f = 0; f < featureNames.length; f++) {
+                row.push(base.P2.features[featureNames[f]]);
+            }
+            row.push(base.matchDistance);
+            
+            lines.push(row.join(','));
+        }
+        
+        return lines.join('\n');
+    },
+    
+    /**
+     * Download as CSV
+     */
+    downloadCSV: function(data, filename) {
+        filename = filename || 'pool_summary';
+        var csv = this.toCSV(data);
+        var blob = new Blob([csv], { type: 'text/csv' });
+        var url = URL.createObjectURL(blob);
+        
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = filename + '.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    },
+    
+    /**
+     * Load JSON file via file input
+     * @param {File} file - File object from input
+     * @param {function} callback - Callback with loaded data
+     */
+    loadFromFile: function(file, callback) {
+        var reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                var data = JSON.parse(e.target.result);
+                callback(null, data);
+            } catch (err) {
+                callback(err, null);
+            }
+        };
+        reader.onerror = function() {
+            callback(new Error('Failed to read file'), null);
+        };
+        reader.readAsText(file);
+    },
+    
+    /**
+     * Validate imported data
+     * @param {object} data - Imported data
+     * @returns {object} - Validation result { valid: boolean, errors: string[] }
+     */
+    validate: function(data) {
+        var errors = [];
+        
+        if (!data) {
+            errors.push('Data is null or undefined');
+            return { valid: false, errors: errors };
+        }
+        
+        if (!data.metadata) {
+            errors.push('Missing metadata');
+        }
+        
+        if (!data.pool || !Array.isArray(data.pool)) {
+            errors.push('Missing or invalid pool');
+        } else if (data.pool.length === 0) {
+            errors.push('Pool is empty');
+        } else {
+            // Check first pool item
+            var first = data.pool[0];
+            if (!first.P1 || !first.P2) {
+                errors.push('Pool items missing P1 or P2');
+            }
+            if (!first.P1.orderedReturns) {
+                errors.push('P1 missing orderedReturns');
+            }
+        }
+        
+        if (!data.subjects || !Array.isArray(data.subjects)) {
+            errors.push('Missing or invalid subjects');
+        }
+        
+        return {
+            valid: errors.length === 0,
+            errors: errors
+        };
+    },
+    
+    /**
+     * Get data size info
+     */
+    getSizeInfo: function(data) {
+        var json = this.toJSON(data);
+        var bytes = new Blob([json]).size;
+        
+        return {
+            bytes: bytes,
+            kilobytes: Math.round(bytes / 1024 * 10) / 10,
+            megabytes: Math.round(bytes / (1024 * 1024) * 100) / 100,
+            poolSize: data.pool ? data.pool.length : 0,
+            subjectCount: data.subjects ? data.subjects.length : 0
+        };
+    }
+};
+
+/**
+ * ui.js
+ * UI handling and event management
+ */
+
+var UI = {
+    
+    // Store current state
+    state: {
+        experimentData: null,
+        selectedBase: null,
+        selectedSubject: null,
+        generationInProgress: false
+    },
+    
+    /**
+     * Initialize UI
+     */
+    init: function() {
+        this.bindEvents();
+        this.updateUI();
+    },
+    
+    /**
+     * Bind event handlers
+     */
+    bindEvents: function() {
+        var self = this;
+        
+        // Generate button
+        var generateBtn = document.getElementById('generateBtn');
+        if (generateBtn) {
+            generateBtn.onclick = function() {
+                self.handleGenerate();
+            };
+        }
+        
+        // Export buttons
+        var exportJsonBtn = document.getElementById('exportJsonBtn');
+        if (exportJsonBtn) {
+            exportJsonBtn.onclick = function() {
+                self.handleExportJSON();
+            };
+        }
+        
+        var exportCsvBtn = document.getElementById('exportCsvBtn');
+        if (exportCsvBtn) {
+            exportCsvBtn.onclick = function() {
+                self.handleExportCSV();
+            };
+        }
+        
+        // Import file input
+        var importFile = document.getElementById('importFile');
+        if (importFile) {
+            importFile.onchange = function(e) {
+                if (e.target.files.length > 0) {
+                    self.handleImport(e.target.files[0]);
+                }
+            };
+        }
+        
+        // Base selector
+        var baseSelect = document.getElementById('baseSelect');
+        if (baseSelect) {
+            baseSelect.onchange = function() {
+                self.handleBaseSelect(this.value);
+            };
+        }
+        
+        // Subject selector
+        var subjectSelect = document.getElementById('subjectSelect');
+        if (subjectSelect) {
+            subjectSelect.onchange = function() {
+                self.handleSubjectSelect(this.value);
+            };
+        }
+        
+        // Compare button
+        var compareBtn = document.getElementById('compareBtn');
+        if (compareBtn) {
+            compareBtn.onclick = function() {
+                self.handleCompare();
+            };
+        }
+    },
+    
+    /**
+     * Handle generate button click
+     */
+    handleGenerate: function() {
+        if (this.state.generationInProgress) {
+            return;
+        }
+        
+        var self = this;
+        this.state.generationInProgress = true;
+        
+        // Get config from UI
+        var config = this.getConfigFromUI();
+        
+        // Show progress
+        this.showProgress(0, 'Starting generation...');
+        
+        // Use setTimeout to allow UI to update
+        setTimeout(function() {
+            try {
+                var data = Generator.generate(config, function(progress) {
+                    self.showProgress(progress.progress, progress.message);
+                });
+                
+                self.state.experimentData = data;
+                self.updateUI();
+                self.showSuccess('Generated ' + data.pool.length + ' base paths with ' + 
+                    data.subjects.length + ' subject assignments');
+                
+            } catch (err) {
+                self.showError('Generation failed: ' + err.message);
+                console.error(err);
+            }
+            
+            self.state.generationInProgress = false;
+            self.hideProgress();
+        }, 50);
+    },
+    
+    /**
+     * Get configuration from UI inputs
+     */
+    getConfigFromUI: function() {
+        return {
+            poolSize: parseInt(document.getElementById('poolSize').value) || Config.POOL_SIZE,
+            candidatesPerBase: parseInt(document.getElementById('candidatesPerBase').value) || Config.CANDIDATES_PER_BASE,
+            numSubjects: parseInt(document.getElementById('numSubjects').value) || Config.NUM_SUBJECTS,
+            tasksPerBlock: parseInt(document.getElementById('tasksPerBlock').value) || Config.TASKS_PER_BLOCK,
+            periods: parseInt(document.getElementById('periods').value) || Config.PERIODS,
+            pUp: parseFloat(document.getElementById('pUp').value) || Config.P_UP,
+            seed: document.getElementById('seed').value ? parseInt(document.getElementById('seed').value) : null
+        };
+    },
+    
+    /**
+     * Handle export JSON
+     */
+    handleExportJSON: function() {
+        if (!this.state.experimentData) {
+            this.showError('No data to export. Generate first.');
+            return;
+        }
+        
+        var timestamp = new Date().toISOString().slice(0, 10);
+        var filename = 'price_paths_' + timestamp;
+        Exporter.downloadJSON(this.state.experimentData, filename);
+        this.showSuccess('Downloaded ' + filename + '.json');
+    },
+    
+    /**
+     * Handle export CSV
+     */
+    handleExportCSV: function() {
+        if (!this.state.experimentData) {
+            this.showError('No data to export. Generate first.');
+            return;
+        }
+        
+        var timestamp = new Date().toISOString().slice(0, 10);
+        var filename = 'price_paths_summary_' + timestamp;
+        Exporter.downloadCSV(this.state.experimentData, filename);
+        this.showSuccess('Downloaded ' + filename + '.csv');
+    },
+    
+    /**
+     * Handle import
+     */
+    handleImport: function(file) {
+        var self = this;
+        Exporter.loadFromFile(file, function(err, data) {
+            if (err) {
+                self.showError('Import failed: ' + err.message);
+                return;
+            }
+            
+            var validation = Exporter.validate(data);
+            if (!validation.valid) {
+                self.showError('Invalid data: ' + validation.errors.join(', '));
+                return;
+            }
+            
+            self.state.experimentData = data;
+            self.updateUI();
+            self.showSuccess('Imported data with ' + data.pool.length + ' bases');
+        });
+    },
+    
+    /**
+     * Handle base selection
+     */
+    handleBaseSelect: function(baseId) {
+        if (!this.state.experimentData) return;
+        
+        var base = Generator.findBase(this.state.experimentData, baseId);
+        if (!base) return;
+        
+        this.state.selectedBase = base;
+        this.drawBaseComparison(base);
+        this.showBaseFeatures(base);
+    },
+    
+    /**
+     * Handle subject selection
+     */
+    handleSubjectSelect: function(subjectId) {
+        if (!this.state.experimentData) return;
+        
+        var subject = Generator.findSubject(this.state.experimentData, subjectId);
+        if (!subject) return;
+        
+        this.state.selectedSubject = subject;
+        this.showSubjectInfo(subject);
+    },
+    
+    /**
+     * Handle comparison
+     */
+    handleCompare: function() {
+        var base1Id = document.getElementById('compareBase1').value;
+        var base2Id = document.getElementById('compareBase2').value;
+        
+        if (!base1Id || !base2Id) {
+            this.showError('Select two bases to compare');
+            return;
+        }
+        
+        var base1 = Generator.findBase(this.state.experimentData, base1Id);
+        var base2 = Generator.findBase(this.state.experimentData, base2Id);
+        
+        this.drawMultiComparison([base1, base2]);
+    },
+    
+    /**
+     * Update entire UI after data change
+     */
+    updateUI: function() {
+        var data = this.state.experimentData;
+        
+        // Update statistics display
+        this.updateStatistics();
+        
+        // Populate selectors
+        this.populateBaseSelect();
+        this.populateSubjectSelect();
+        
+        // Enable/disable buttons based on data availability
+        var hasData = !!data;
+        var exportJsonBtn = document.getElementById('exportJsonBtn');
+        var exportCsvBtn = document.getElementById('exportCsvBtn');
+        
+        if (exportJsonBtn) exportJsonBtn.disabled = !hasData;
+        if (exportCsvBtn) exportCsvBtn.disabled = !hasData;
+    },
+    
+    /**
+     * Update statistics display
+     */
+    updateStatistics: function() {
+        var statsDiv = document.getElementById('statistics');
+        if (!statsDiv) return;
+        
+        var data = this.state.experimentData;
+        if (!data) {
+            statsDiv.innerHTML = '<p class="placeholder">Generate data to see statistics</p>';
+            return;
+        }
+        
+        var stats = data.poolStatistics;
+        var sizeInfo = Exporter.getSizeInfo(data);
+        
+        var html = '<h3>Pool Statistics</h3>';
+        html += '<table class="stats-table">';
+        html += '<tr><td>Pool Size:</td><td>' + stats.poolSize + '</td></tr>';
+        html += '<tr><td>Subjects:</td><td>' + data.subjects.length + '</td></tr>';
+        html += '<tr><td>Match Distance (mean):</td><td>' + Utils.formatNumber(stats.matchDistance.mean, 4) + '</td></tr>';
+        html += '<tr><td>Match Distance (std):</td><td>' + Utils.formatNumber(stats.matchDistance.std, 4) + '</td></tr>';
+        html += '<tr><td>Data Size:</td><td>' + sizeInfo.kilobytes + ' KB</td></tr>';
+        html += '</table>';
+        
+        // Feature statistics
+        html += '<h4>Feature Means (P1 vs P2)</h4>';
+        html += '<table class="stats-table feature-stats">';
+        html += '<tr><th>Feature</th><th>P1 Mean</th><th>P2 Mean</th><th>Diff</th></tr>';
+        
+        var featureNames = Object.keys(Config.FEATURE_WEIGHTS);
+        for (var i = 0; i < featureNames.length; i++) {
+            var name = featureNames[i];
+            var fs = stats.features[name];
+            html += '<tr>';
+            html += '<td>' + name + '</td>';
+            html += '<td>' + Utils.formatNumber(fs.P1.mean, 4) + '</td>';
+            html += '<td>' + Utils.formatNumber(fs.P2.mean, 4) + '</td>';
+            html += '<td>' + Utils.formatNumber(fs.meanDiff, 4) + '</td>';
+            html += '</tr>';
+        }
+        html += '</table>';
+        
+        statsDiv.innerHTML = html;
+    },
+    
+    /**
+     * Populate base selector dropdown
+     */
+    populateBaseSelect: function() {
+        var select = document.getElementById('baseSelect');
+        var compare1 = document.getElementById('compareBase1');
+        var compare2 = document.getElementById('compareBase2');
+        
+        if (!select) return;
+        
+        var data = this.state.experimentData;
+        
+        select.innerHTML = '<option value="">Select a base...</option>';
+        if (compare1) compare1.innerHTML = '<option value="">Select base 1...</option>';
+        if (compare2) compare2.innerHTML = '<option value="">Select base 2...</option>';
+        
+        if (!data || !data.pool) return;
+        
+        for (var i = 0; i < data.pool.length; i++) {
+            var base = data.pool[i];
+            var option = '<option value="' + base.id + '">' + base.id + 
+                ' (return: ' + Utils.formatPercent(base.totalReturn) + ')</option>';
+            select.innerHTML += option;
+            if (compare1) compare1.innerHTML += option;
+            if (compare2) compare2.innerHTML += option;
+        }
+    },
+    
+    /**
+     * Populate subject selector dropdown
+     */
+    populateSubjectSelect: function() {
+        var select = document.getElementById('subjectSelect');
+        if (!select) return;
+        
+        var data = this.state.experimentData;
+        
+        select.innerHTML = '<option value="">Select a subject...</option>';
+        
+        if (!data || !data.subjects) return;
+        
+        for (var i = 0; i < data.subjects.length; i++) {
+            var subj = data.subjects[i];
+            select.innerHTML += '<option value="' + subj.subjectId + '">' + 
+                subj.subjectId + '</option>';
+        }
+    },
+    
+    /**
+     * Draw base P1/P2 comparison chart
+     */
+    drawBaseComparison: function(base) {
+        var canvas = document.getElementById('comparisonChart');
+        if (!canvas) return;
+        
+        var p1Prices = Prices.generatePath(base.P1.orderedReturns).normalized;
+        var p2Prices = Prices.generatePath(base.P2.orderedReturns).normalized;
+        
+        Charts.drawComparison(canvas, p1Prices, p2Prices, {
+            p1Label: 'P1 (Pre)',
+            p2Label: 'P2 (Post)'
+        });
+    },
+    
+    /**
+     * Show base features
+     */
+    showBaseFeatures: function(base) {
+        var div = document.getElementById('baseFeatures');
+        if (!div) return;
+        
+        var html = '<h4>Feature Comparison: ' + base.id + '</h4>';
+        html += '<table class="feature-table">';
+        html += '<tr><th>Feature</th><th>P1</th><th>P2</th><th>Diff</th></tr>';
+        
+        var featureNames = Object.keys(Config.FEATURE_WEIGHTS);
+        for (var i = 0; i < featureNames.length; i++) {
+            var name = featureNames[i];
+            var v1 = base.P1.features[name];
+            var v2 = base.P2.features[name];
+            var diff = v1 - v2;
+            
+            html += '<tr>';
+            html += '<td>' + name + '</td>';
+            html += '<td>' + Utils.formatNumber(v1, 4) + '</td>';
+            html += '<td>' + Utils.formatNumber(v2, 4) + '</td>';
+            html += '<td class="' + (Math.abs(diff) > 0.01 ? 'diff-large' : '') + '">' + 
+                Utils.formatNumber(diff, 4) + '</td>';
+            html += '</tr>';
+        }
+        
+        html += '</table>';
+        html += '<p>Match Distance: ' + Utils.formatNumber(base.matchDistance, 6) + '</p>';
+        
+        div.innerHTML = html;
+    },
+    
+    /**
+     * Show subject info
+     */
+    showSubjectInfo: function(subject) {
+        var div = document.getElementById('subjectInfo');
+        if (!div) return;
+        
+        var html = '<h4>' + subject.subjectId + '</h4>';
+        html += '<p><strong>Assigned Bases:</strong> ' + subject.assignedBases.join(', ') + '</p>';
+        html += '<p><strong>Pre-task Order:</strong> [' + subject.preTaskOrder.join(', ') + ']</p>';
+        html += '<p><strong>Post-task Order:</strong> [' + subject.postTaskOrder.join(', ') + ']</p>';
+        
+        // Show task details
+        html += '<h5>Pre-intervention Tasks</h5>';
+        var preTasks = Generator.getPreTasks(this.state.experimentData, subject.subjectId);
+        for (var i = 0; i < preTasks.length; i++) {
+            var task = preTasks[i];
+            html += '<p>Task ' + task.taskNumber + ': ' + task.baseId + 
+                ' (return: ' + Utils.formatPercent(task.features.totalReturn) + ')</p>';
+        }
+        
+        html += '<h5>Post-intervention Tasks</h5>';
+        var postTasks = Generator.getPostTasks(this.state.experimentData, subject.subjectId);
+        for (var i = 0; i < postTasks.length; i++) {
+            var task = postTasks[i];
+            html += '<p>Task ' + task.taskNumber + ': ' + task.baseId + 
+                ' (return: ' + Utils.formatPercent(task.features.totalReturn) + ')</p>';
+        }
+        
+        div.innerHTML = html;
+    },
+    
+    // === UI Feedback Methods ===
+    
+    showProgress: function(progress, message) {
+        var progressDiv = document.getElementById('progressContainer');
+        var progressBar = document.getElementById('progressBar');
+        var progressText = document.getElementById('progressText');
+        
+        if (progressDiv) progressDiv.style.display = 'block';
+        if (progressBar) progressBar.style.width = (progress * 100) + '%';
+        if (progressText) progressText.textContent = message || '';
+    },
+    
+    hideProgress: function() {
+        var progressDiv = document.getElementById('progressContainer');
+        if (progressDiv) progressDiv.style.display = 'none';
+    },
+    
+    showSuccess: function(message) {
+        var alertDiv = document.getElementById('alertContainer');
+        if (alertDiv) {
+            alertDiv.className = 'alert alert-success';
+            alertDiv.textContent = message;
+            alertDiv.style.display = 'block';
+            setTimeout(function() {
+                alertDiv.style.display = 'none';
+            }, 3000);
+        }
+    },
+    
+    showError: function(message) {
+        var alertDiv = document.getElementById('alertContainer');
+        if (alertDiv) {
+            alertDiv.className = 'alert alert-error';
+            alertDiv.textContent = message;
+            alertDiv.style.display = 'block';
+        }
+    }
+};
+
+// Tab switching
+function showTab(tabName) {
+    var tabs = document.querySelectorAll('.tab-content');
+    for (var i = 0; i < tabs.length; i++) {
+        tabs[i].classList.remove('active');
+    }
+    
+    var tabBtns = document.querySelectorAll('.tab');
+    for (var i = 0; i < tabBtns.length; i++) {
+        tabBtns[i].classList.remove('active');
+    }
+    
+    document.getElementById('tab-' + tabName).classList.add('active');
+    
+    var tabBtns = document.querySelectorAll('.tab');
+    for (var i = 0; i < tabBtns.length; i++) {
+        if (tabBtns[i].textContent.toLowerCase().indexOf(tabName) !== -1) {
+            tabBtns[i].classList.add('active');
+        }
+    }
+}
+
+// Initialize UI when page loads
+document.addEventListener('DOMContentLoaded', function() {
+    UI.init();
+});
+    </script>
+</body>
+</html>
